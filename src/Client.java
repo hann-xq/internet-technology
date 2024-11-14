@@ -8,6 +8,7 @@ public class Client {
     private Socket socket;
     private PrintWriter writer;
     private BufferedReader reader;
+    Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) throws IOException {
         new Client().run();
@@ -15,6 +16,9 @@ public class Client {
 
     public void run() throws IOException {
         startConnection();
+        System.out.println(reader.readLine());
+
+        logIn();
 
         // Start a thread to handle server messages
         new Thread(() -> {
@@ -28,34 +32,44 @@ public class Client {
             }
         }).start();
 
-        System.out.println("----- Chat Application -----\n");
-        System.out.println("Enter your username: ");
-        Scanner scanner = new Scanner(System.in);
-        String username = scanner.nextLine();
-        writer.println("ENTER {\"username\":\"" + username + "\"}");
-
         // Read messages from the console and send to the server
         String userInput;
         while (true) {
             userInput = scanner.nextLine();
-            writer.println(userInput);
+
+            writer.println(sendMessage(userInput));
             // The flush method sends the messages from the output buffer to client.
             writer.flush();
         }
-
-
     }
 
     public void startConnection() throws IOException {
-        socket = new Socket(SERVER_ADDRESS, SERVER_PORT);
+        this.socket = new Socket(SERVER_ADDRESS, SERVER_PORT);
         // Get the input and output stream from the socket.
         InputStream is = socket.getInputStream();
         OutputStream os = socket.getOutputStream();
-        reader = new BufferedReader(new InputStreamReader(is));
-        writer = new PrintWriter(os);
+        this.reader = new BufferedReader(new InputStreamReader(is));
+        this.writer = new PrintWriter(os);
+
     }
 
-    public void processServerMessage(String message) {
+    public String sendMessage(String userInput) {
+        if (userInput.equalsIgnoreCase("BYE")) {
+            return "BYE";
+        } else {
+            return new String("BROADCAST_REQ {\"message\":\"" + userInput + "\"}");
+        }
+    }
+
+    public void logIn() throws IOException {
+        System.out.println("\n----- Chat Application -----\n");
+        System.out.println("Enter your username to log in: ");
+        String username = scanner.nextLine();
+        writer.println("ENTER {\"username\":\"" + username + "\"}");
+        writer.flush();
+
+        String response = reader.readLine();
+        System.out.println("Server response: " + response);
 
     }
 
