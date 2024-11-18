@@ -1,3 +1,5 @@
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.io.*;
 import java.net.*;
 import java.util.Scanner;
@@ -9,6 +11,8 @@ public class Client {
     private PrintWriter writer;
     private BufferedReader reader;
     Scanner scanner = new Scanner(System.in);
+    private final ObjectMapper mapper = new ObjectMapper();
+
 
     public static void main(String[] args) throws IOException {
         new Client().run();
@@ -16,28 +20,16 @@ public class Client {
 
     public void run() throws IOException {
         startConnection();
-        System.out.println(reader.readLine());
-
         logIn();
-
-        // Start a thread to handle server messages
-        new Thread(() -> {
-            try {
-                String serverResponse;
-                while ((serverResponse = reader.readLine()) != null) {
-                    System.out.println("Server response: " + serverResponse);
-                }
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }).start();
+        startServerResponseThread();
+        printMenu();
 
         // Read messages from the console and send to the server
+
         String userInput;
         while (true) {
             userInput = scanner.nextLine();
-
-            writer.println(sendMessage(userInput));
+            sendRequest(userInput);
             // The flush method sends the messages from the output buffer to client.
             writer.flush();
         }
@@ -53,11 +45,43 @@ public class Client {
 
     }
 
-    public String sendMessage(String userInput) {
-        if (userInput.equalsIgnoreCase("BYE")) {
-            return "BYE";
-        } else {
-            return new String("BROADCAST_REQ {\"message\":\"" + userInput + "\"}");
+    private void startServerResponseThread() {
+        // Start a thread to handle server messages
+        new Thread(() -> {
+            try {
+                String serverResponse;
+                while ((serverResponse = reader.readLine()) != null) {
+                    System.out.println("Server response: " + serverResponse);
+                    processServerResponse(serverResponse);
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }).start();
+    }
+
+    private void processServerResponse(String serverResponse) throws IOException {
+        if (serverResponse.startsWith("ENTER_RESP {\"status\":\"ERROR\"")) {
+
+        }
+        if (serverResponse.startsWith("BROADCAST ")) {
+            BroadcastMessage bm = deserializeBroadcastMessage(serverResponse.substring("BROADCAST ".length()));
+            System.out.println(bm.username() + ": " + bm.message());
+        }
+    }
+
+    public void sendRequest(String userInput) throws IOException {
+        if (userInput.startsWith("/bye")) {
+            writer.println("BYE");
+            System.exit(0);
+        }
+        if (userInput.startsWith("/help")) {
+            printMenu();
+        }
+        if (userInput.startsWith("@all")) {
+            String body = userInput.substring("@all ".length());
+            Message message = new Message(body);
+            writer.println("BROADCAST_REQ " + serializeMessage(message));
         }
     }
 
@@ -70,7 +94,26 @@ public class Client {
 
         String response = reader.readLine();
         System.out.println("Server response: " + response);
+    }
 
+    public void printMenu() throws IOException {
+        System.out.println("\n----- Chat Application -----\n");
+        System.out.println("USER GUIDE:\n");
+        System.out.println("Send message to all: @all <your message>");
+        System.out.println("See user guide: /help");
+        System.out.println("Log out: /bye\n");
+    }
+
+    public String serializeMessage(Message message) throws IOException {
+        return mapper.writeValueAsString(message);
+    }
+
+    private Message deserializeMessage(String message) throws IOException {
+        return mapper.readValue(message, Message.class);
+    }
+
+    private BroadcastMessage deserializeBroadcastMessage(String message) throws IOException {
+        return mapper.readValue(message, BroadcastMessage.class);
     }
 
 }
