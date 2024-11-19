@@ -1,37 +1,39 @@
 import com.fasterxml.jackson.databind.ObjectMapper;
+import messages.BroadcastMessage;
+import messages.LogInMessage;
+import messages.StatusMessage;
+import messages.Message;
 
 import java.io.*;
-import java.net.*;
+import java.net.Socket;
 import java.util.Scanner;
 
 public class Client {
+    private final ObjectMapper mapper = new ObjectMapper();
     String SERVER_ADDRESS = "127.0.0.1";
     int SERVER_PORT = 1337;
+    Scanner scanner = new Scanner(System.in);
     private Socket socket;
     private PrintWriter writer;
     private BufferedReader reader;
-    Scanner scanner = new Scanner(System.in);
-    private final ObjectMapper mapper = new ObjectMapper();
+    private boolean isLoggedIn = false;
 
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, InterruptedException {
         new Client().run();
     }
 
-    public void run() throws IOException {
+    public void run() throws IOException, InterruptedException {
         startConnection();
-        logIn();
         startServerResponseThread();
+        logIn();
         printMenu();
 
         // Read messages from the console and send to the server
-
         String userInput;
         while (true) {
             userInput = scanner.nextLine();
-            sendRequest(userInput);
-            // The flush method sends the messages from the output buffer to client.
-            writer.flush();
+            processClientRequest(userInput);
         }
     }
 
@@ -45,34 +47,65 @@ public class Client {
 
     }
 
-    private void startServerResponseThread() {
+    public void startServerResponseThread() {
         // Start a thread to handle server messages
         new Thread(() -> {
             try {
                 String serverResponse;
                 while ((serverResponse = reader.readLine()) != null) {
-                    System.out.println("Server response: " + serverResponse);
                     processServerResponse(serverResponse);
                 }
             } catch (IOException e) {
                 e.printStackTrace();
             }
-        }).start();
+        }, "Server Response").start();
     }
 
-    private void processServerResponse(String serverResponse) throws IOException {
-        if (serverResponse.startsWith("ENTER_RESP {\"status\":\"ERROR\"")) {
-
+    public void processServerResponse(String serverResponse) throws IOException {
+        if (serverResponse.equals("PING")) {
+            sendMessage("PONG");
+        }
+        if (serverResponse.startsWith("ENTER_RESP ")) {
+            StatusMessage sm = deserializeStatusMessage(serverResponse.substring("ENTER_RESP ".length()));
+            if (sm.status().equals("OK")) {
+                synchronized (this) {
+                    isLoggedIn = true;
+                    notify();
+                }
+            } else {
+                System.out.println(parseErrorCode(sm.code()));
+                synchronized (this) {
+                    notify();
+                }
+            }
         }
         if (serverResponse.startsWith("BROADCAST ")) {
             BroadcastMessage bm = deserializeBroadcastMessage(serverResponse.substring("BROADCAST ".length()));
             System.out.println(bm.username() + ": " + bm.message());
         }
+        if (serverResponse.startsWith("JOINED ")) {
+            LogInMessage user = deserializeLogInMessage(serverResponse.substring("LEFT ".length()));
+            System.out.println("**@" + user.username() + " joined the chat**");
+        }
+        if (serverResponse.startsWith("LEFT ")) {
+            LogInMessage user = deserializeLogInMessage(serverResponse.substring("LEFT ".length()));
+            System.out.println("**@" + user.username() + " left the chat**");
+        }
     }
 
-    public void sendRequest(String userInput) throws IOException {
+    public String parseErrorCode(int code) {
+        return switch (code) {
+            case 5000 -> "ERROR: User with this name already exists";
+            case 5001 -> "ERROR: Username has an invalid format or length";
+            case 5002 -> "ERROR: Already logged in";
+            case 6000 -> "ERROR: User is not logged in";
+            default -> null;
+        };
+    }
+
+    public void processClientRequest(String userInput) throws IOException {
         if (userInput.startsWith("/bye")) {
-            writer.println("BYE");
+            sendMessage("BYE");
             System.exit(0);
         }
         if (userInput.startsWith("/help")) {
@@ -81,39 +114,54 @@ public class Client {
         if (userInput.startsWith("@all")) {
             String body = userInput.substring("@all ".length());
             Message message = new Message(body);
-            writer.println("BROADCAST_REQ " + serializeMessage(message));
+            sendMessage("BROADCAST_REQ " + serializeMessage(message));
         }
     }
 
-    public void logIn() throws IOException {
-        System.out.println("\n----- Chat Application -----\n");
-        System.out.println("Enter your username to log in: ");
-        String username = scanner.nextLine();
-        writer.println("ENTER {\"username\":\"" + username + "\"}");
+    public void sendMessage(String message) {
+        writer.println(message);
         writer.flush();
+    }
 
-        String response = reader.readLine();
-        System.out.println("Server response: " + response);
+    public void logIn() throws  InterruptedException {
+        while (!isLoggedIn) {
+            System.out.println("Enter your username to log in: ");
+            String username = scanner.nextLine();
+            LogInMessage logInMessage = new LogInMessage(username);
+            try {
+                sendMessage("ENTER " + this.serializeMessage(logInMessage));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+
+            synchronized (this) {
+                    wait(); // Wait until the server response
+            }
+        }
+        System.out.println("Log in successful.");
     }
 
     public void printMenu() throws IOException {
         System.out.println("\n----- Chat Application -----\n");
-        System.out.println("USER GUIDE:\n");
+        System.out.println("--- USER GUIDE ---");
         System.out.println("Send message to all: @all <your message>");
         System.out.println("See user guide: /help");
         System.out.println("Log out: /bye\n");
     }
 
-    public String serializeMessage(Message message) throws IOException {
+    private String serializeMessage(Object message) throws IOException {
         return mapper.writeValueAsString(message);
-    }
-
-    private Message deserializeMessage(String message) throws IOException {
-        return mapper.readValue(message, Message.class);
     }
 
     private BroadcastMessage deserializeBroadcastMessage(String message) throws IOException {
         return mapper.readValue(message, BroadcastMessage.class);
     }
 
+    private StatusMessage deserializeStatusMessage(String message) throws IOException {
+        return mapper.readValue(message, StatusMessage.class);
+    }
+
+    private LogInMessage deserializeLogInMessage(String message) throws IOException {
+        return mapper.readValue(message, LogInMessage.class);
+    }
 }
