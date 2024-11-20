@@ -18,7 +18,7 @@ _Note:_ A username may only consist of characters, numbers, and underscores ('_'
 
 ## 1.1 Happy flow
 
-Client sets up the connection with server.
+client.Client sets up the connection with server.
 ```
 S -> C: READY {"version": "<server version number>"}
 ```
@@ -151,4 +151,12 @@ Example:
 ```
 C -> S: BROADCAST_REQ {"aaaa}
 S -> C: PARSE_ERROR
+```
+
+
+Send private messages
+
+```
+C -> S: DIRECT_REQ {"username":"<username>","message":"<message>"}
+
 ```
