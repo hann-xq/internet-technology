@@ -1,3 +1,5 @@
+package client;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import messages.BroadcastMessage;
 import messages.LogInMessage;
@@ -25,6 +27,8 @@ public class Client {
 
     public void run() throws IOException, InterruptedException {
         startConnection();
+        // wait until READY message
+        // login and keep trying until successful
         startServerResponseThread();
         logIn();
         printMenu();
@@ -48,7 +52,6 @@ public class Client {
     }
 
     public void startServerResponseThread() {
-        // Start a thread to handle server messages
         new Thread(() -> {
             try {
                 String serverResponse;
@@ -62,6 +65,8 @@ public class Client {
     }
 
     public void processServerResponse(String serverResponse) throws IOException {
+        // split header until the space
+        // HashMap: key = headers; values = Consumer classes for each message type
         if (serverResponse.equals("PING")) {
             sendMessage("PONG");
         }
@@ -83,6 +88,12 @@ public class Client {
             BroadcastMessage bm = deserializeBroadcastMessage(serverResponse.substring("BROADCAST ".length()));
             System.out.println(bm.username() + ": " + bm.message());
         }
+        if (serverResponse.startsWith("BROADCAST_RESP ")) {
+            StatusMessage sm = deserializeStatusMessage(serverResponse.substring("BROADCAST_RESP ".length()));
+            if (sm.status().equals("ERROR")) {
+                System.out.println(parseErrorCode(sm.code()));
+            }
+        }
         if (serverResponse.startsWith("JOINED ")) {
             LogInMessage user = deserializeLogInMessage(serverResponse.substring("LEFT ".length()));
             System.out.println("**@" + user.username() + " joined the chat**");
@@ -91,16 +102,6 @@ public class Client {
             LogInMessage user = deserializeLogInMessage(serverResponse.substring("LEFT ".length()));
             System.out.println("**@" + user.username() + " left the chat**");
         }
-    }
-
-    public String parseErrorCode(int code) {
-        return switch (code) {
-            case 5000 -> "ERROR: User with this name already exists";
-            case 5001 -> "ERROR: Username has an invalid format or length";
-            case 5002 -> "ERROR: Already logged in";
-            case 6000 -> "ERROR: User is not logged in";
-            default -> null;
-        };
     }
 
     public void processClientRequest(String userInput) throws IOException {
@@ -133,12 +134,21 @@ public class Client {
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
-
             synchronized (this) {
-                    wait(); // Wait until the server response
+                wait(); // Wait until the server response
             }
         }
         System.out.println("Log in successful.");
+    }
+
+    public String parseErrorCode(int code) {
+        return switch (code) {
+            case 5000 -> "ERROR: User with this name already exists";
+            case 5001 -> "ERROR: Username has an invalid format or length";
+            case 5002 -> "ERROR: Already logged in";
+            case 6000 -> "ERROR: User is not logged in";
+            default -> null;
+        };
     }
 
     public void printMenu() throws IOException {
