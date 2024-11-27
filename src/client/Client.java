@@ -174,6 +174,8 @@ public class Client {
             case 5001 -> "ERROR: Username has an invalid format or length";
             case 5002 -> "ERROR: Already logged in";
             case 6000 -> "ERROR: User is not logged in";
+            case 7000 -> "ERROR: No pong received";
+            case 8000 -> "ERROR: Pong without ping";
             default -> null;
         };
     }

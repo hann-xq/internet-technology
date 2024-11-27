@@ -1,13 +1,8 @@
 package server;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.Timer;
-import java.util.TimerTask;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class Server {
@@ -29,9 +24,7 @@ public class Server {
         while (true) {
             try {
                 Socket socket = serverSocket.accept();
-                InputStream inputStream = socket.getInputStream();
-                OutputStream outputStream = socket.getOutputStream();
-                PrintWriter writer = new PrintWriter(outputStream);
+                ServerClient client = new ServerClient(socket);
                 // TODO: Start a message processing thread for each connecting client.
                 // TODO: Start a ping thread for each connecting client.
             } catch (IOException e) {
@@ -48,19 +41,4 @@ public class Server {
         }
     }
 
-    public void startPingThread() {
-        new Thread(() -> {
-            Timer timer = new Timer();
-            timer.schedule(new TimerTask() {
-                @Override
-                public void run() {
-                    try {
-
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-            }, 0, 3000);
-        }, "Ping thread").start();
-    }
 }
