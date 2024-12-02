@@ -190,13 +190,22 @@ Shows the client a list of all connected users on the server.
 ## Happy flow
 
 ```
-C -> S: LIST
-S -> C: LIST_RESP {"status":"OK"}
+C -> S: LIST_REQ
+S -> C: LIST {"users":[<list>]}
+(Server sends a list of connected users)
 ```
 
 ## Unhappy flow
 
-- None
+```
+S -> C: LIST_RESP {"status":"ERROR","code":<code>}
+```
+
+Possible `<error code>`:
+
+| Error code | Description                |
+|------------|----------------------------|
+| 6000       | User not logged in         |
 
 # 8. Send private messages
 
@@ -215,7 +224,7 @@ S -> C: DIRECT_RESP {"status":"OK"}
 Receiving client receives the message as follows:
 
 ```
-S -> others: DIRECT {"username":"<username>","message":"<message>"}   
+S -> other C: DIRECT {"username":"<username>","message":"<message>"}   
 ```   
 
 - `<username>`: the username of the user that is sending the message.
@@ -231,9 +240,79 @@ Possible `<error code>`:
 | Error code | Description                |
 |------------|----------------------------|
 | 4000       | No user with such username |
+| 6000       | User not logged in         |
 
 # 9. Rock/paper/scissors game
 
 ## Happy flow
 
+The user requests to start the game.
+```
+C -> S: START_GAME
+S -> C: START_GAME_RESP: {"status":"OK"}
+```
+
+The user sends invite request to the server with their desired opponent's username.
+```
+C -> S: INVITE: {"username":"<username>"}
+S -> C: INVITE_RESP: {"status":"OK"}
+```
+- `<username>`: the username of the opposing player.
+
+If the status is OK, the game immediately starts.
+On the other player's end, they receive a message that a game is started.
+```
+S -> C: GAME_STARTED {"username":"<username>"}
+```
+- `<username>`: the username of the opposing player.
+
+After the game starts, each player has 15 seconds to send their play of the round.
+```
+C -> S: GAME_PLAY {"play":"<play>"} 
+```
+- `<play>`: the play that the user picks (rock/paper/scissor).
+
+Possible plays:
+
+| Play     | Description                   |
+|----------|-------------------------------|
+| ROCK     | GAME_PLAY {"play":"rock"}     |
+| PAPER    | GAME_PLAY {"play":"paper"}    |
+| SCISSORS | GAME_PLAY {"play":"scissors"} |
+
+After the server receives plays from both players, it sends the results back to **both** players
+
+```
+S -> C: RESULT: {"winner":"<username>","opponentPlay":"<play>"}
+```
+
 ## Unhappy flow
+
+If a user wants to start playing while there is already a game happening, they receive an error message.
+```
+C -> S: START_GAME
+S -> C: START_GAME_RESP: {"status":"ERROR","code":<code>}
+```
+
+If a user want to invite a player with an unknown username, they receive an error message.
+
+```
+C -> S: INVITE: {"username":"<username>"}
+S -> C: INVITE_RESP: {"status":"ERROR","code":<code>}
+```
+
+If after 15 seconds, and the user/the opponent has not dealt their play yet, the server will send an error message to both players.
+
+```
+S -> C: GAME_RESP: {"status":"ERROR","code":<code>}
+```
+
+Possible `<error code>`:
+
+| Error code | Description                |
+|------------|----------------------------|
+| 2000       | Game already playing       |
+| 4000       | No user with such username |
+| 2002       | Player time out            |
+| 2003       | Opponent time out          |
+

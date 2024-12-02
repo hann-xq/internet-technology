@@ -1,14 +1,19 @@
 package server;
 
+import server.handlers.EnterHandler;
+
 import java.io.*;
 import java.net.Socket;
+import java.util.HashMap;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.function.Consumer;
 
 public class ServerClient {
     private Socket socket;
     private PrintWriter writer;
     private BufferedReader reader;
+    private HashMap<String, Consumer<String>> messageConsumers = new HashMap<>();
 
     public ServerClient(Socket socket) {
         this.socket = socket;
@@ -66,5 +71,11 @@ public class ServerClient {
         String[] splitStrings = clientRequest.split(" ", 2);
         String header = splitStrings[0];
         String body = clientRequest.length() > header.length() ? splitStrings[1] : "";
+
+
+    }
+
+    private void createMessageConsumer() {
+        messageConsumers.put("ENTER", new EnterHandler());
     }
 }

@@ -1,10 +1,12 @@
 package client;
 
+import client.handlers.BroadcastHandler;
+import client.handlers.JoinedHandler;
+import client.handlers.LeftHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.BroadcastMessage;
-import messages.LogInMessage;
-import messages.Message;
-import messages.StatusMessage;
+import messages.Enter;
+import messages.BroadcastReq;
+import messages.Status;
 
 import java.io.*;
 import java.net.Socket;
@@ -20,7 +22,6 @@ public class Client {
     private Socket socket;
     private PrintWriter writer;
     private BufferedReader reader;
-    private boolean isLoggedIn = false;
     private HashMap<String, Consumer<String>> messageConsumers = new HashMap<>();
 
     public Client() {
@@ -90,7 +91,7 @@ public class Client {
         }
         if (userInput.startsWith("@all")) {
             String body = userInput.substring("@all ".length());
-            Message message = new Message(body);
+            BroadcastReq message = new BroadcastReq(body);
             sendMessage("BROADCAST_REQ " + serializeMessage(message));
         }
     }
@@ -101,13 +102,22 @@ public class Client {
     }
 
     public void logIn() {
+        boolean isLoggedIn = false;
         while (!isLoggedIn) {
             System.out.println("Enter your username to log in: ");
             String username = scanner.nextLine();
-            LogInMessage logInMessage = new LogInMessage(username);
+            Enter enterMessage = new Enter(username);
             try {
-                sendMessage("ENTER " + this.serializeMessage(logInMessage));
-                processServerResponse(reader.readLine());
+                sendMessage("ENTER " + this.serializeMessage(enterMessage));
+
+                String response = reader.readLine().split(" ", 2)[1];
+                Status sm = deserializeStatusMessage(response);
+
+                if (sm.status().equals("OK")) {
+                    isLoggedIn = true;
+                } else {
+                    System.out.println(parseErrorCode(sm.code()));
+                }
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
@@ -119,30 +129,10 @@ public class Client {
         messageConsumers.put("PING", response -> {
             sendMessage("PONG");
         });
-        messageConsumers.put("ENTER_RESP", response -> {
-            try {
-                StatusMessage sm = deserializeStatusMessage(response);
-
-                if (sm.status().equals("OK")) {
-                    isLoggedIn = true;
-                } else {
-                    System.out.println(parseErrorCode(sm.code()));
-                }
-            } catch (IOException e) {
-                System.err.println("Deserializing status message failed.");
-            }
-        });
-        messageConsumers.put("BROADCAST", response -> {
-            try {
-                BroadcastMessage bm = deserializeBroadcastMessage(response);
-                System.out.println(bm.username() + ": " + bm.message());
-            } catch (IOException e) {
-                System.err.println("Deserializing broadcast message failed.");
-            }
-        });
+        messageConsumers.put("BROADCAST", new BroadcastHandler());
         messageConsumers.put("BROADCAST_RESP", response -> {
             try {
-                StatusMessage sm = deserializeStatusMessage(response);
+                Status sm = deserializeStatusMessage(response);
                 if (sm.status().equals("ERROR")) {
                     System.out.println(parseErrorCode(sm.code()));
                 }
@@ -150,22 +140,8 @@ public class Client {
                 System.err.println("Deserializing broadcast response message failed.");
             }
         });
-        messageConsumers.put("JOINED", response -> {
-            try {
-                LogInMessage user = deserializeLogInMessage(response);
-                System.out.println("**@" + user.username() + " joined the chat**");
-            } catch (IOException e) {
-                System.err.println("Deserializing joined message failed.");
-            }
-        });
-        messageConsumers.put("LEFT", response -> {
-            try {
-                LogInMessage user = deserializeLogInMessage(response);
-                System.out.println("**@" + user.username() + " left the chat**");
-            } catch (IOException e) {
-                System.err.println("Deserializing left message failed.");
-            }
-        });
+        messageConsumers.put("JOINED", new JoinedHandler());
+        messageConsumers.put("LEFT", new LeftHandler());
     }
 
     public String parseErrorCode(int code) {
@@ -176,6 +152,7 @@ public class Client {
             case 6000 -> "ERROR: User is not logged in";
             case 7000 -> "ERROR: No pong received";
             case 8000 -> "ERROR: Pong without ping";
+            case 4000 -> "ERROR: No user with such username";
             default -> null;
         };
     }
@@ -192,15 +169,8 @@ public class Client {
         return mapper.writeValueAsString(message);
     }
 
-    private BroadcastMessage deserializeBroadcastMessage(String message) throws IOException {
-        return mapper.readValue(message, BroadcastMessage.class);
+    private Status deserializeStatusMessage(String message) throws IOException {
+        return mapper.readValue(message, Status.class);
     }
 
-    private StatusMessage deserializeStatusMessage(String message) throws IOException {
-        return mapper.readValue(message, StatusMessage.class);
-    }
-
-    private LogInMessage deserializeLogInMessage(String message) throws IOException {
-        return mapper.readValue(message, LogInMessage.class);
-    }
 }
