@@ -1,11 +1,12 @@
 package client;
 
 import client.handlers.BroadcastHandler;
+import client.handlers.BroadcastRespHandler;
 import client.handlers.JoinedHandler;
 import client.handlers.LeftHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.Enter;
 import messages.BroadcastReq;
+import messages.Enter;
 import messages.Status;
 
 import java.io.*;
@@ -111,7 +112,7 @@ public class Client {
                 sendMessage("ENTER " + this.serializeMessage(enterMessage));
 
                 String response = reader.readLine().split(" ", 2)[1];
-                Status sm = deserializeStatusMessage(response);
+                Status sm = mapper.readValue(response, Status.class);
 
                 if (sm.status().equals("OK")) {
                     isLoggedIn = true;
@@ -130,16 +131,7 @@ public class Client {
             sendMessage("PONG");
         });
         messageConsumers.put("BROADCAST", new BroadcastHandler());
-        messageConsumers.put("BROADCAST_RESP", response -> {
-            try {
-                Status sm = deserializeStatusMessage(response);
-                if (sm.status().equals("ERROR")) {
-                    System.out.println(parseErrorCode(sm.code()));
-                }
-            } catch (IOException e) {
-                System.err.println("Deserializing broadcast response message failed.");
-            }
-        });
+        messageConsumers.put("BROADCAST_RESP", new BroadcastRespHandler());
         messageConsumers.put("JOINED", new JoinedHandler());
         messageConsumers.put("LEFT", new LeftHandler());
     }
@@ -167,10 +159,6 @@ public class Client {
 
     private String serializeMessage(Object message) throws IOException {
         return mapper.writeValueAsString(message);
-    }
-
-    private Status deserializeStatusMessage(String message) throws IOException {
-        return mapper.readValue(message, Status.class);
     }
 
 }

@@ -1,24 +1,31 @@
 package server;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import server.handlers.EnterHandler;
+import server.handlers.MessageHandler;
 
 import java.io.*;
 import java.net.Socket;
 import java.util.HashMap;
 import java.util.Timer;
 import java.util.TimerTask;
-import java.util.function.Consumer;
 
 public class ServerClient {
     private Socket socket;
     private PrintWriter writer;
     private BufferedReader reader;
-    private HashMap<String, Consumer<String>> messageConsumers = new HashMap<>();
+    private Server server;
+    protected String username;
+    private ObjectMapper mapper = new ObjectMapper();
+    private HashMap<String, MessageHandler> messageConsumers = new HashMap<>();
 
-    public ServerClient(Socket socket) {
+    public ServerClient(Socket socket, Server server) {
         this.socket = socket;
+        this.server = server;
         setUpStreams();
         startPingThread();
+        createMessageConsumer();
         processMessagesThread();
     }
 
@@ -36,18 +43,15 @@ public class ServerClient {
 
     public void startPingThread() {
         new Thread(() -> {
-            Timer timer = new Timer();
-            timer.schedule(new TimerTask() {
-                @Override
-                public void run() {
-                    try {
-                        writer.println("PING");
-                        writer.flush();
-                    } catch (Exception e) {
-                        e.printStackTrace();
+            while (true) {
+                Timer timer = new Timer();
+                timer.schedule(new TimerTask() {
+                    @Override
+                    public void run() {
+                        sendMessage("PING");
                     }
-                }
-            }, 0, 3000);
+                }, 0, 10000);
+            }
         }, "Ping thread").start();
     }
 
@@ -58,7 +62,7 @@ public class ServerClient {
                 try {
                     if ((clientRequest = reader.readLine()) == null) {
                         processClientRequest(clientRequest);
-                    };
+                    }
                 } catch (IOException e) {
                     System.err.println("Error reading from client");
                 }
@@ -72,10 +76,23 @@ public class ServerClient {
         String header = splitStrings[0];
         String body = clientRequest.length() > header.length() ? splitStrings[1] : "";
 
-
+        if (messageConsumers.containsKey(header)) {
+            MessageHandler consumer = messageConsumers.get(header);
+            consumer.handle(body);
+        }
     }
 
     private void createMessageConsumer() {
-        messageConsumers.put("ENTER", new EnterHandler());
+        messageConsumers.put("ENTER", new EnterHandler(this.writer, this.server, this));
+    }
+
+    public void sendMessage(String command, Object message) throws JsonProcessingException {
+        this.writer.println(command + " " + this.mapper.writeValueAsString(message));
+        this.writer.flush();
+    }
+
+    public void sendMessage(String command) {
+        this.writer.println(command);
+        this.writer.flush();
     }
 }

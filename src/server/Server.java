@@ -1,8 +1,11 @@
 package server;
 
+import messages.Ready;
+
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -26,10 +29,9 @@ public class Server {
         while (true) {
             try {
                 Socket socket = serverSocket.accept();
-                ServerClient client = new ServerClient(socket);
+                ServerClient client = new ServerClient(socket, this);
+
                 connectedUsers.add(client);
-                // TODO: Start a message processing thread for each connecting client.
-                // TODO: Start a ping thread for each connecting client.
             } catch (IOException e) {
                 System.err.println("Accept failed");
             }
@@ -44,4 +46,21 @@ public class Server {
         }
     }
 
+    public Set<ServerClient> getConnectedUsers() {
+        return Collections.unmodifiableSet(connectedUsers);
+    }
+
+    public boolean usernameExists(String username) {
+        for (ServerClient client : connectedUsers) {
+            if (client.username.equals(username)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void sendReadyMessage() {
+        Ready readyMessage = new Ready("1.6.0");
+
+    }
 }

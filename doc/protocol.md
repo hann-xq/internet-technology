@@ -274,11 +274,11 @@ C -> S: GAME_PLAY {"play":"<play>"}
 
 Possible plays:
 
-| Play     | Description                   |
-|----------|-------------------------------|
-| ROCK     | GAME_PLAY {"play":"rock"}     |
-| PAPER    | GAME_PLAY {"play":"paper"}    |
-| SCISSORS | GAME_PLAY {"play":"scissors"} |
+| Play     | Message                |
+|----------|------------------------|
+| ROCK     | GAME_PLAY {"play":"r"} |
+| PAPER    | GAME_PLAY {"play":"p"} |
+| SCISSORS | GAME_PLAY {"play":"s"} |
 
 After the server receives plays from both players, it sends the results back to **both** players
 
