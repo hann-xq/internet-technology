@@ -61,6 +61,7 @@ public class Server {
 
     public void sendReadyMessage() {
         Ready readyMessage = new Ready("1.6.0");
-
+        //TODO: send READY message
     }
+
 }

@@ -1,7 +1,9 @@
 package server;
 
+import client.handlers.BroadcastHandler;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import server.handlers.BroadcastReqHandler;
 import server.handlers.EnterHandler;
 import server.handlers.MessageHandler;
 
@@ -49,6 +51,8 @@ public class ServerClient {
                     @Override
                     public void run() {
                         sendMessage("PING");
+                        // TODO set boolean "pong received" to false
+                        // TODO start another timer (3 secs) that checks the boolean
                     }
                 }, 0, 10000);
             }
@@ -61,7 +65,7 @@ public class ServerClient {
             while (true) {
                 try {
                     if ((clientRequest = reader.readLine()) == null) {
-                        processClientRequest(clientRequest);
+                        processClientRequest(clientRequest); //TODO:
                     }
                 } catch (IOException e) {
                     System.err.println("Error reading from client");
@@ -83,7 +87,8 @@ public class ServerClient {
     }
 
     private void createMessageConsumer() {
-        messageConsumers.put("ENTER", new EnterHandler(this.writer, this.server, this));
+        messageConsumers.put("ENTER", new EnterHandler(this.server, this));
+        messageConsumers.put("BROADCAST_REQ", new BroadcastReqHandler(this.server, this));
     }
 
     public void sendMessage(String command, Object message) throws JsonProcessingException {

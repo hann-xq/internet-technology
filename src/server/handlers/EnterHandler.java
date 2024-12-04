@@ -7,17 +7,14 @@ import messages.Status;
 import server.Server;
 import server.ServerClient;
 
-import java.io.PrintWriter;
 
 public class EnterHandler extends MessageHandler {
     private Server server;
-    private ServerClient client;
     private ObjectMapper mapper = new ObjectMapper();
 
-    public EnterHandler(PrintWriter writer, Server server, ServerClient client) {
-        super(writer);
+    public EnterHandler(Server server, ServerClient client) {
+        super(client);
         this.server = server;
-        this.client = client;
     }
 
     public static boolean isValidUsername(String username) {
@@ -52,7 +49,5 @@ public class EnterHandler extends MessageHandler {
             System.err.println("Error serializing enter response message: " + e.getMessage());
             return;
         }
-
-
     }
 }

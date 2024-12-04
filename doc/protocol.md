@@ -194,6 +194,7 @@ C -> S: LIST_REQ
 S -> C: LIST {"users":[<list>]}
 (Server sends a list of connected users)
 ```
+`<list` : the list of all connected users in the server
 
 ## Unhappy flow
 
@@ -218,7 +219,7 @@ confirmation that the message has been sent.
 C -> S: DIRECT_REQ {"username":"<username>","message":"<message>"}
 S -> C: DIRECT_RESP {"status":"OK"}
 ```
-
+- `<username`: username of the receiver of the message
 - `<message>`: the message that must be sent.
 
 Receiving client receives the message as follows:
@@ -228,6 +229,7 @@ S -> other C: DIRECT {"username":"<username>","message":"<message>"}
 ```   
 
 - `<username>`: the username of the user that is sending the message.
+- `<message>`: the message that was sent.
 
 ## Unhappy flow
 
@@ -244,31 +246,50 @@ Possible `<error code>`:
 
 # 9. Rock/paper/scissors game
 
-## Happy flow
+## Starting the game
+
+### Happy flow
 
 The user requests to start the game.
 ```
-C -> S: START_GAME
-S -> C: START_GAME_RESP: {"status":"OK"}
-```
-
-The user sends invite request to the server with their desired opponent's username.
-```
-C -> S: INVITE: {"username":"<username>"}
-S -> C: INVITE_RESP: {"status":"OK"}
+C1 -> S: START_GAME_REQ {"username":"<username>"}
+S -> C1: START_GAME_RESP: {"status":"OK"}
 ```
 - `<username>`: the username of the opposing player.
 
 If the status is OK, the game immediately starts.
 On the other player's end, they receive a message that a game is started.
 ```
-S -> C: GAME_STARTED {"username":"<username>"}
+S -> C2: GAME_STARTED {"username":"<username>"}
 ```
 - `<username>`: the username of the opposing player.
 
+### Unhappy flow
+
+If a user wants to start playing while there is already a game happening, they receive an error message.
+If a user wants to start playing while they are already in the game, they will receive an error message.
+If the user wants to invite a player using an unknown username, they will receive an error message.
+```
+C -> S: START_GAME_REQ {"username":"<username>"}
+S -> C: START_GAME_RESP: {"status":"ERROR","code":<code>}
+```
+
+Possible `<error code>`:
+
+| Error code | Description                |
+|------------|----------------------------|
+| 2000       | Game already playing       |
+| 2001       | User is already in game    |
+| 4000       | No user with such username |
+
+## Playing the game
+
+### Happy flow
+
 After the game starts, each player has 15 seconds to send their play of the round.
 ```
-C -> S: GAME_PLAY {"play":"<play>"} 
+C -> S: GAME_PLAY_REQ {"play":"<play>"} 
+S -> C: GAME_PLAY_RESP {"status":"OK"}
 ```
 - `<play>`: the play that the user picks (rock/paper/scissor).
 
@@ -280,39 +301,37 @@ Possible plays:
 | PAPER    | GAME_PLAY {"play":"p"} |
 | SCISSORS | GAME_PLAY {"play":"s"} |
 
+### Unhappy flow
+
+If after 15 seconds, and the user/the opponent has not dealt their play yet, the server will send an error message to both players.
+
+```
+C -> S: GAME_PLAY_REQ {"play":"<play>"} 
+S -> C: GAME_PLAY_RESP {"status":"ERROR","code":<code>}
+```
+- `<play>`: the play that the user picks (rock/paper/scissor).
+
+Possible `<error code>`:
+
+| Error code | Description       |
+|------------|-------------------|
+| 2002       | Player time out   |
+| 2003       | Opponent time out |
+| 2004       | Cannot play twice |
+
+## Results of the game
+
+### Happy flow
+
 After the server receives plays from both players, it sends the results back to **both** players
 
 ```
 S -> C: RESULT: {"winner":"<username>","opponentPlay":"<play>"}
 ```
+- `<username>`: username of the user that won the game
+- `<play>`: what the opposing player draws in the game
 
-## Unhappy flow
+### Unhappy flow
 
-If a user wants to start playing while there is already a game happening, they receive an error message.
-```
-C -> S: START_GAME
-S -> C: START_GAME_RESP: {"status":"ERROR","code":<code>}
-```
 
-If a user want to invite a player with an unknown username, they receive an error message.
-
-```
-C -> S: INVITE: {"username":"<username>"}
-S -> C: INVITE_RESP: {"status":"ERROR","code":<code>}
-```
-
-If after 15 seconds, and the user/the opponent has not dealt their play yet, the server will send an error message to both players.
-
-```
-S -> C: GAME_RESP: {"status":"ERROR","code":<code>}
-```
-
-Possible `<error code>`:
-
-| Error code | Description                |
-|------------|----------------------------|
-| 2000       | Game already playing       |
-| 4000       | No user with such username |
-| 2002       | Player time out            |
-| 2003       | Opponent time out          |
 
