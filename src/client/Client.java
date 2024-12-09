@@ -35,7 +35,7 @@ public class Client {
 
     public void run() throws IOException, InterruptedException {
         startConnection();
-        reader.readLine(); // wait for READY message
+        System.out.println(reader.readLine()); // wait for READY message
         logIn();
         startServerResponseThread();
         printMenu();
@@ -111,8 +111,9 @@ public class Client {
             try {
                 sendMessage("ENTER " + this.serializeMessage(enterMessage));
 
-                String response = reader.readLine().split(" ", 2)[1];
-                Status sm = mapper.readValue(response, Status.class);
+                String response = reader.readLine();
+                String responseStatus = response.split(" ", 2)[1];
+                Status sm = mapper.readValue(responseStatus, Status.class);
 
                 if (sm.status().equals("OK")) {
                     isLoggedIn = true;

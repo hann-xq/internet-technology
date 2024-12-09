@@ -4,11 +4,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import messages.Broadcast;
 import messages.BroadcastReq;
-import messages.Enter;
 import server.Server;
 import server.ServerClient;
 
-import java.io.PrintWriter;
 import java.util.Set;
 
 public class BroadcastReqHandler extends MessageHandler {
@@ -30,10 +28,16 @@ public class BroadcastReqHandler extends MessageHandler {
             return;
         }
 
-        Set<ServerClient> allUsers = this.server.getConnectedUsers();
+        Set<ServerClient> allUsers = this.server.getLoggedInUsers();
 
         for (ServerClient user : allUsers) {
-            user.sendMessage("BROADCAST", new Broadcast(this.client.u));
+            try {
+                if (!user.getUsername().equals(this.client.getUsername())) {
+                    user.sendMessage("BROADCAST", new Broadcast(this.client.getUsername(), broadcastReq.message()));
+                }
+            } catch (JsonProcessingException e) {
+                System.err.println("Error parsing broadcast request message: " + e.getMessage());
+            }
         }
     }
 }

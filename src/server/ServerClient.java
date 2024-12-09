@@ -26,7 +26,6 @@ public class ServerClient {
         this.socket = socket;
         this.server = server;
         setUpStreams();
-        startPingThread();
         createMessageConsumer();
         processMessagesThread();
     }
@@ -44,19 +43,15 @@ public class ServerClient {
     }
 
     public void startPingThread() {
-        new Thread(() -> {
-            while (true) {
-                Timer timer = new Timer();
-                timer.schedule(new TimerTask() {
-                    @Override
-                    public void run() {
-                        sendMessage("PING");
-                        // TODO set boolean "pong received" to false
-                        // TODO start another timer (3 secs) that checks the boolean
-                    }
-                }, 0, 10000);
+        Timer timer = new Timer();
+        timer.schedule(new TimerTask() {
+            @Override
+            public void run() {
+                sendMessage("PING");
+                // TODO set boolean "pong received" to false
+                // TODO start another timer (3 secs) that checks the boolean
             }
-        }, "Ping thread").start();
+        }, 0, 10000);
     }
 
     public void processMessagesThread() {
@@ -64,15 +59,16 @@ public class ServerClient {
             String clientRequest;
             while (true) {
                 try {
-                    if ((clientRequest = reader.readLine()) == null) {
-                        processClientRequest(clientRequest); //TODO:
+                    if ((clientRequest = reader.readLine()) != null) {
+                        System.out.println(clientRequest);
+                        processClientRequest(clientRequest);
                     }
                 } catch (IOException e) {
                     System.err.println("Error reading from client");
                 }
 
             }
-        });
+        }, "Message thread").start();
     }
 
     private void processClientRequest(String clientRequest) {
@@ -99,5 +95,13 @@ public class ServerClient {
     public void sendMessage(String command) {
         this.writer.println(command);
         this.writer.flush();
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
     }
 }

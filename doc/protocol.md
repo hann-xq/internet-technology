@@ -318,6 +318,9 @@ Possible `<error code>`:
 | 2002       | Player time out   |
 | 2003       | Opponent time out |
 | 2004       | Cannot play twice |
+| 2005       | Invalid play      |
+| 6000       | Not logged in     |
+| 2006       | Not in game       |
 
 ## Results of the game
 
@@ -328,7 +331,7 @@ After the server receives plays from both players, it sends the results back to 
 ```
 S -> C: RESULT: {"winner":"<username>","opponentPlay":"<play>"}
 ```
-- `<username>`: username of the user that won the game
+- `<username>`: username of the user that won the game. If it is a tie, then it is `null`.
 - `<play>`: what the opposing player draws in the game
 
 ### Unhappy flow

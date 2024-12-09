@@ -1,3 +1,6 @@
 package messages;
 
-public record Status(String status, int code) {} // works for EnterResp, BroadcastResp
+public record Status(String status, Integer code) {
+
+
+} // works for EnterResp, BroadcastResp

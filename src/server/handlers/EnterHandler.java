@@ -2,10 +2,14 @@ package server.handlers;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import messages.Broadcast;
 import messages.Enter;
+import messages.Joined;
 import messages.Status;
 import server.Server;
 import server.ServerClient;
+
+import java.util.Set;
 
 
 public class EnterHandler extends MessageHandler {
@@ -45,9 +49,26 @@ public class EnterHandler extends MessageHandler {
                 this.client.sendMessage("ENTER_RESP", new Status("ERROR", 5000));
                 return;
             }
+
+            this.client.sendMessage("ENTER_RESP", new Status("OK", null));
+            this.client.setUsername(username);
+            sendJoinedMessage();
+            this.server.addLoggedInUser(this.client);
+            this.client.startPingThread();
         } catch (JsonProcessingException e) {
             System.err.println("Error serializing enter response message: " + e.getMessage());
-            return;
+        }
+    }
+
+    private void sendJoinedMessage() {
+        Set<ServerClient> allUsers = this.server.getLoggedInUsers();
+
+        for (ServerClient user : allUsers) {
+            try {
+                user.sendMessage("JOINED", new Joined(this.client.getUsername()));
+            } catch (JsonProcessingException e) {
+                System.err.println("Error serializing joined message: " + e.getMessage());
+            }
         }
     }
 }
