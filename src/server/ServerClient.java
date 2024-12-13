@@ -1,6 +1,5 @@
 package server;
 
-import client.handlers.BroadcastHandler;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import server.handlers.BroadcastReqHandler;
@@ -21,6 +20,7 @@ public class ServerClient {
     protected String username;
     private ObjectMapper mapper = new ObjectMapper();
     private HashMap<String, MessageHandler> messageConsumers = new HashMap<>();
+    private boolean pongReceived = false;
 
     public ServerClient(Socket socket, Server server) {
         this.socket = socket;
@@ -48,7 +48,6 @@ public class ServerClient {
             @Override
             public void run() {
                 sendMessage("PING");
-                // TODO set boolean "pong received" to false
                 // TODO start another timer (3 secs) that checks the boolean
             }
         }, 0, 10000);
@@ -56,17 +55,22 @@ public class ServerClient {
 
     public void processMessagesThread() {
         new Thread(() -> {
-            String clientRequest;
             while (true) {
+                String clientRequest;
+
                 try {
-                    if ((clientRequest = reader.readLine()) != null) {
-                        System.out.println(clientRequest);
-                        processClientRequest(clientRequest);
-                    }
+                    clientRequest = reader.readLine();
                 } catch (IOException e) {
                     System.err.println("Error reading from client");
+                    break;
                 }
 
+                if (clientRequest == null) {
+                    break;
+                }
+
+                System.out.println("--> " + clientRequest);
+                processClientRequest(clientRequest);
             }
         }, "Message thread").start();
     }
@@ -79,6 +83,9 @@ public class ServerClient {
         if (messageConsumers.containsKey(header)) {
             MessageHandler consumer = messageConsumers.get(header);
             consumer.handle(body);
+        } else {
+            //TODO: implement invalid msg header
+            sendMessage("UNKNOWN_COMMAND");
         }
     }
 
@@ -90,11 +97,13 @@ public class ServerClient {
     public void sendMessage(String command, Object message) throws JsonProcessingException {
         this.writer.println(command + " " + this.mapper.writeValueAsString(message));
         this.writer.flush();
+        System.out.println("<-- " + command + " " + this.mapper.writeValueAsString(message));
     }
 
     public void sendMessage(String command) {
         this.writer.println(command);
         this.writer.flush();
+        System.out.println("<-- " + command);
     }
 
     public String getUsername() {

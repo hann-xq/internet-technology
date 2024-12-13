@@ -1,9 +1,6 @@
 package client;
 
-import client.handlers.BroadcastHandler;
-import client.handlers.BroadcastRespHandler;
-import client.handlers.JoinedHandler;
-import client.handlers.LeftHandler;
+import client.handlers.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import messages.BroadcastReq;
 import messages.Enter;
@@ -135,6 +132,8 @@ public class Client {
         messageConsumers.put("BROADCAST_RESP", new BroadcastRespHandler());
         messageConsumers.put("JOINED", new JoinedHandler());
         messageConsumers.put("LEFT", new LeftHandler());
+        messageConsumers.put("UNKNOWN_COMMAND", new UnknownCommandHandler());
+        messageConsumers.put("PARSE_ERROR", new ParseErrorHandler());
     }
 
     public String parseErrorCode(int code) {

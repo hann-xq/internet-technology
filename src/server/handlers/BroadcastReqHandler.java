@@ -17,14 +17,14 @@ public class BroadcastReqHandler extends MessageHandler {
         super(client);
         this.server = server;
     }
-
+    //TODO: invalid message body
     @Override
     public void handle(String message) {
         BroadcastReq broadcastReq;
         try {
             broadcastReq = mapper.readValue(message, BroadcastReq.class);
         } catch (JsonProcessingException e) {
-            System.err.println("Error parsing broadcast request message: " + e.getMessage());
+            this.client.sendMessage("PARSE_ERROR");
             return;
         }
 

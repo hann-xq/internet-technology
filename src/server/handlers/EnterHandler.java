@@ -2,7 +2,6 @@ package server.handlers;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.Broadcast;
 import messages.Enter;
 import messages.Joined;
 import messages.Status;
@@ -21,11 +20,11 @@ public class EnterHandler extends MessageHandler {
         this.server = server;
     }
 
-    public static boolean isValidUsername(String username) {
+    public boolean isValidUsername(String username) {
         String regex = "^[a-zA-Z0-9_]{3,14}$";
         return username != null && username.matches(regex);
     }
-
+    //TODO: Implement 5002 Already logged in error
     @Override
     public void handle(String message) {
         Enter enterMessage;
@@ -33,8 +32,12 @@ public class EnterHandler extends MessageHandler {
         try {
             enterMessage = mapper.readValue(message, Enter.class);
         } catch (JsonProcessingException e) {
-            System.err.println("Error parsing enter message: " + e.getMessage());
-            return;
+            try {
+                this.client.sendMessage("ENTER_RESP", new Status("ERROR", 5001));
+            } catch (JsonProcessingException ex) {
+                System.err.println("Error serializing enter response message: " + e.getMessage());
+            }
+            return; //TODO: would this be code smell???
         }
 
         String username = enterMessage.username();
