@@ -2,9 +2,11 @@ package server;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import messages.PongError;
 import server.handlers.BroadcastReqHandler;
 import server.handlers.EnterHandler;
 import server.handlers.MessageHandler;
+import server.handlers.PongHandler;
 
 import java.io.*;
 import java.net.Socket;
@@ -20,7 +22,7 @@ public class ServerClient {
     protected String username;
     private ObjectMapper mapper = new ObjectMapper();
     private HashMap<String, MessageHandler> messageConsumers = new HashMap<>();
-    private boolean pongReceived = false;
+    public boolean pongReceived = true;
 
     public ServerClient(Socket socket, Server server) {
         this.socket = socket;
@@ -48,9 +50,20 @@ public class ServerClient {
             @Override
             public void run() {
                 sendMessage("PING");
-                // TODO start another timer (3 secs) that checks the boolean
+                new Timer().schedule(new TimerTask() {
+                    @Override
+                    public void run() {
+                        if (!pongReceived) {
+                            try {
+                                sendMessage("HANGUP", new PongError(7000));
+                            } catch (JsonProcessingException e) {
+                                System.err.println("Error sending hang up pong error" + e.getMessage());
+                            }
+                        }
+                    }
+                }, 3000);
             }
-        }, 0, 10000);
+        }, 10000, 10000);
     }
 
     public void processMessagesThread() {
@@ -72,6 +85,8 @@ public class ServerClient {
                 System.out.println("--> " + clientRequest);
                 processClientRequest(clientRequest);
             }
+
+            this.server.removeLoggedInUser(this); // remove this client from the list of logged-in user
         }, "Message thread").start();
     }
 
@@ -84,7 +99,6 @@ public class ServerClient {
             MessageHandler consumer = messageConsumers.get(header);
             consumer.handle(body);
         } else {
-            //TODO: implement invalid msg header
             sendMessage("UNKNOWN_COMMAND");
         }
     }
@@ -92,6 +106,7 @@ public class ServerClient {
     private void createMessageConsumer() {
         messageConsumers.put("ENTER", new EnterHandler(this.server, this));
         messageConsumers.put("BROADCAST_REQ", new BroadcastReqHandler(this.server, this));
+        messageConsumers.put("PONG", new PongHandler(this));
     }
 
     public void sendMessage(String command, Object message) throws JsonProcessingException {

@@ -80,8 +80,8 @@ class SingleUserTests {
         out.println("ENTER ");
         out.flush();
         String serverResponse = receiveLineWithTimeout(in);
-        EnterResp enterResp = Utils.messageToObject(serverResponse);
-        assertEquals(new EnterResp("ERROR", 5001), enterResp);
+        ParseError enterResp = Utils.messageToObject(serverResponse);
+        assertEquals(new ParseError(), enterResp);
     }
 
     @Test

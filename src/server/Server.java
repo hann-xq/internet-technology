@@ -76,4 +76,12 @@ public class Server {
     public void addLoggedInUser(ServerClient client) {
         loggedInUsers.add(client);
     }
+
+    public void removeLoggedInUser(ServerClient client) {
+        loggedInUsers.remove(client);
+    }
+
+    public boolean alreadyLoggedIn(ServerClient client) {
+        return loggedInUsers.contains(client);
+    }
 }

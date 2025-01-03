@@ -24,7 +24,6 @@ public class EnterHandler extends MessageHandler {
         String regex = "^[a-zA-Z0-9_]{3,14}$";
         return username != null && username.matches(regex);
     }
-    //TODO: Implement 5002 Already logged in error
     @Override
     public void handle(String message) {
         Enter enterMessage;
@@ -32,17 +31,17 @@ public class EnterHandler extends MessageHandler {
         try {
             enterMessage = mapper.readValue(message, Enter.class);
         } catch (JsonProcessingException e) {
-            try {
-                this.client.sendMessage("ENTER_RESP", new Status("ERROR", 5001));
-            } catch (JsonProcessingException ex) {
-                System.err.println("Error serializing enter response message: " + e.getMessage());
-            }
-            return; //TODO: would this be code smell???
+            this.client.sendMessage("PARSE_ERROR");
+            return;
         }
 
         String username = enterMessage.username();
 
         try {
+            if (this.server.alreadyLoggedIn(this.client)) {
+                this.client.sendMessage("ENTER_RESP", new Status("ERROR", 5002));
+            }
+
             if (!isValidUsername(username)) {
                 this.client.sendMessage("ENTER_RESP", new Status("ERROR", 5001));
                 return;

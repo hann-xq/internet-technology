@@ -319,8 +319,8 @@ Possible `<error code>`:
 | 2003       | Opponent time out |
 | 2004       | Cannot play twice |
 | 2005       | Invalid play      |
-| 6000       | Not logged in     |
 | 2006       | Not in game       |
+| 6000       | Not logged in     |
 
 ## Results of the game
 
