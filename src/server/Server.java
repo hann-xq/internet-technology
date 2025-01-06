@@ -15,8 +15,7 @@ public class Server {
     private final static int SERVER_PORT = 1337;
     private final static String SERVER_VERSION = "1.6.0";
     private ServerSocket serverSocket;
-    private Set<ServerClient> loggedInUsers;
-    private ObjectMapper mapper = new ObjectMapper();
+    private ConcurrentHashMap<String, ServerClient> loggedInUsers;
 
 
     public static void main(String[] args) {
@@ -24,8 +23,8 @@ public class Server {
     }
 
     public Server() {
-        ConcurrentHashMap<String, Integer> map = new ConcurrentHashMap<>();
-        this.loggedInUsers = map.newKeySet();
+        ConcurrentHashMap<String, ServerClient> map = new ConcurrentHashMap<>();
+        this.loggedInUsers = map;
     }
 
     public void run() {
@@ -51,17 +50,12 @@ public class Server {
         }
     }
 
-    public Set<ServerClient> getLoggedInUsers() {
-        return Collections.unmodifiableSet(loggedInUsers);
+    public Set<String> getLoggedInUsers() {
+        return Collections.unmodifiableSet(loggedInUsers.keySet());
     }
 
     public boolean usernameExists(String username) {
-        for (ServerClient client : loggedInUsers) {
-            if (client.username.equals(username)) {
-                return true;
-            }
-        }
-        return false;
+        return loggedInUsers.containsKey(username);
     }
 
     public void sendReadyMessage(ServerClient client) {
@@ -73,15 +67,19 @@ public class Server {
         }
     }
 
-    public void addLoggedInUser(ServerClient client) {
-        loggedInUsers.add(client);
+    public void addLoggedInUser(String username, ServerClient client) {
+        loggedInUsers.put(username, client);
     }
 
-    public void removeLoggedInUser(ServerClient client) {
-        loggedInUsers.remove(client);
+    public void removeLoggedInUser(String username) {
+        loggedInUsers.remove(username);
     }
 
     public boolean alreadyLoggedIn(ServerClient client) {
-        return loggedInUsers.contains(client);
+        return loggedInUsers.containsValue(client);
+    }
+
+    public ServerClient getLoggedInUser(String username) {
+        return loggedInUsers.get(username);
     }
 }

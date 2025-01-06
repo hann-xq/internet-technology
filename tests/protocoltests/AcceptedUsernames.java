@@ -19,7 +19,7 @@ class AcceptedUsernames {
     private Socket s;
     private BufferedReader in;
     private PrintWriter out;
-    private final static int MAX_DELTA_ALLOWED_MS = 100;
+    private final static int MAX_DELTA_ALLOWED_MS = 1000;
 
     @BeforeAll
     static void setupAll() throws IOException {

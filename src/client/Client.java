@@ -1,6 +1,7 @@
 package client;
 
 import client.handlers.*;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import messages.BroadcastReq;
 import messages.Enter;
@@ -89,14 +90,21 @@ public class Client {
         }
         if (userInput.startsWith("@all")) {
             String body = userInput.substring("@all ".length());
-            BroadcastReq message = new BroadcastReq(body);
-            sendMessage("BROADCAST_REQ " + serializeMessage(message));
+            sendMessage("BROADCAST_REQ", new BroadcastReq(body));
+        }
+        if (userInput.startsWith("/list")) {
+            sendMessage("LIST_REQ");
         }
     }
 
-    public void sendMessage(String message) {
-        writer.println(message);
-        writer.flush();
+    public void sendMessage(String command, Object message) throws JsonProcessingException {
+        this.writer.println(command + " " + this.mapper.writeValueAsString(message));
+        this.writer.flush();
+    }
+
+    public void sendMessage(String command) {
+        this.writer.println(command);
+        this.writer.flush();
     }
 
     public void logIn() {
@@ -104,9 +112,8 @@ public class Client {
         while (!isLoggedIn) {
             System.out.println("Enter your username to log in: ");
             String username = scanner.nextLine();
-            Enter enterMessage = new Enter(username);
             try {
-                sendMessage("ENTER " + this.serializeMessage(enterMessage));
+                sendMessage("ENTER", new Enter(username));
 
                 String response = reader.readLine();
                 String responseStatus = response.split(" ", 2)[1];
@@ -134,6 +141,7 @@ public class Client {
         messageConsumers.put("LEFT", new LeftHandler());
         messageConsumers.put("UNKNOWN_COMMAND", new UnknownCommandHandler());
         messageConsumers.put("PARSE_ERROR", new ParseErrorHandler());
+        messageConsumers.put("LIST", new ListHandler());
     }
 
     public String parseErrorCode(int code) {
@@ -153,12 +161,8 @@ public class Client {
         System.out.println("\n----- Chat Application -----\n");
         System.out.println("--- USER GUIDE ---");
         System.out.println("Send message to all: @all <your message>");
+        System.out.println("See all users: /list");
         System.out.println("See user guide: /help");
         System.out.println("Log out: /bye\n");
     }
-
-    private String serializeMessage(Object message) throws IOException {
-        return mapper.writeValueAsString(message);
-    }
-
 }

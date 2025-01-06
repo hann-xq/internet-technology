@@ -194,7 +194,7 @@ C -> S: LIST_REQ
 S -> C: LIST {"users":[<list>]}
 (Server sends a list of connected users)
 ```
-`<list` : the list of all connected users in the server
+`<list>` : the list of all connected users in the server
 
 ## Unhappy flow
 

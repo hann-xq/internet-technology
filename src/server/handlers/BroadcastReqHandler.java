@@ -38,12 +38,13 @@ public class BroadcastReqHandler extends MessageHandler {
             System.err.println("Error sending broadcast response message: " + e.getMessage());
         }
 
-        Set<ServerClient> allUsers = this.server.getLoggedInUsers();
+        Set<String> allUsers = this.server.getLoggedInUsers();
 
-        for (ServerClient user : allUsers) {
+        for (String username : allUsers) {
             try {
-                if (!user.getUsername().equals(this.client.getUsername())) {
-                    user.sendMessage("BROADCAST", new Broadcast(this.client.getUsername(), broadcastReq.message()));
+                if (!username.equals(this.client.getUsername())) {
+                    ServerClient client = this.server.getLoggedInUser(username);
+                    client.sendMessage("BROADCAST", new Broadcast(this.client.getUsername(), broadcastReq.message()));
                 }
             } catch (JsonProcessingException e) {
                 System.err.println("Error sending broadcast message: " + e.getMessage());

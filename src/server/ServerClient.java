@@ -3,10 +3,7 @@ package server;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import messages.PongError;
-import server.handlers.BroadcastReqHandler;
-import server.handlers.EnterHandler;
-import server.handlers.MessageHandler;
-import server.handlers.PongHandler;
+import server.handlers.*;
 
 import java.io.*;
 import java.net.Socket;
@@ -23,6 +20,7 @@ public class ServerClient {
     private ObjectMapper mapper = new ObjectMapper();
     private HashMap<String, MessageHandler> messageConsumers = new HashMap<>();
     public boolean pongReceived = true;
+    private Timer pingTimer;
 
     public ServerClient(Socket socket, Server server) {
         this.socket = socket;
@@ -45,8 +43,8 @@ public class ServerClient {
     }
 
     public void startPingThread() {
-        Timer timer = new Timer();
-        timer.schedule(new TimerTask() {
+        pingTimer = new Timer();
+        pingTimer.schedule(new TimerTask() {
             @Override
             public void run() {
                 sendMessage("PING");
@@ -82,11 +80,18 @@ public class ServerClient {
                     break;
                 }
 
-                System.out.println("--> " + clientRequest);
+                System.out.println(this.getUsername() + " --> " + clientRequest);
                 processClientRequest(clientRequest);
             }
 
-            this.server.removeLoggedInUser(this); // remove this client from the list of logged-in user
+            if (this.getUsername() != null) {
+                this.server.removeLoggedInUser(this.getUsername()); // remove this client from the list of logged-in user
+            }
+
+            if (this.pingTimer != null) {
+                stopPingThread();
+            }
+            System.out.println(this.getUsername() + " logged out");
         }, "Message thread").start();
     }
 
@@ -107,18 +112,24 @@ public class ServerClient {
         messageConsumers.put("ENTER", new EnterHandler(this.server, this));
         messageConsumers.put("BROADCAST_REQ", new BroadcastReqHandler(this.server, this));
         messageConsumers.put("PONG", new PongHandler(this));
+        messageConsumers.put("LIST_REQ", new ListReqHandler(this.server, this));
+        messageConsumers.put("DIRECT_REQ", new DirectReqHandler(this.server, this));
     }
 
     public void sendMessage(String command, Object message) throws JsonProcessingException {
         this.writer.println(command + " " + this.mapper.writeValueAsString(message));
         this.writer.flush();
-        System.out.println("<-- " + command + " " + this.mapper.writeValueAsString(message));
+        System.out.println(this.getUsername() + " <-- " + command + " " + this.mapper.writeValueAsString(message));
     }
 
     public void sendMessage(String command) {
         this.writer.println(command);
         this.writer.flush();
-        System.out.println("<-- " + command);
+        System.out.println(this.getUsername() + " <-- " + command);
+    }
+
+    public void stopPingThread() {
+        this.pingTimer.cancel();
     }
 
     public String getUsername() {

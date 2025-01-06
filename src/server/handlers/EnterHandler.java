@@ -40,6 +40,7 @@ public class EnterHandler extends MessageHandler {
         try {
             if (this.server.alreadyLoggedIn(this.client)) {
                 this.client.sendMessage("ENTER_RESP", new Status("ERROR", 5002));
+                return;
             }
 
             if (!isValidUsername(username)) {
@@ -55,7 +56,7 @@ public class EnterHandler extends MessageHandler {
             this.client.sendMessage("ENTER_RESP", new Status("OK", null));
             this.client.setUsername(username);
             sendJoinedMessage();
-            this.server.addLoggedInUser(this.client);
+            this.server.addLoggedInUser(username, this.client);
             this.client.startPingThread();
         } catch (JsonProcessingException e) {
             System.err.println("Error serializing enter response message: " + e.getMessage());
@@ -63,11 +64,12 @@ public class EnterHandler extends MessageHandler {
     }
 
     private void sendJoinedMessage() {
-        Set<ServerClient> allUsers = this.server.getLoggedInUsers();
+        Set<String> allUsers = this.server.getLoggedInUsers();
 
-        for (ServerClient user : allUsers) {
+        for (String username : allUsers) {
             try {
-                user.sendMessage("JOINED", new Joined(this.client.getUsername()));
+                ServerClient client = this.server.getLoggedInUser(username);
+                client.sendMessage("JOINED", new Joined(this.client.getUsername()));
             } catch (JsonProcessingException e) {
                 System.err.println("Error serializing joined message: " + e.getMessage());
             }
