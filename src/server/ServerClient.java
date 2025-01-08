@@ -47,6 +47,7 @@ public class ServerClient {
         pingTimer.schedule(new TimerTask() {
             @Override
             public void run() {
+                pongReceived = false;
                 sendMessage("PING");
                 new Timer().schedule(new TimerTask() {
                     @Override

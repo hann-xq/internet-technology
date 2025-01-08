@@ -23,6 +23,8 @@ public class Utils {
         objToNameMapping.put(PongError.class, "PONG_ERROR");
         objToNameMapping.put(Ready.class, "READY");
         objToNameMapping.put(Ping.class, "PING");
+        objToNameMapping.put(List.class, "LIST");
+        objToNameMapping.put(Status.class, "LIST_RESP");
     }
 
     public static String objectToMessage(Object object) throws JsonProcessingException {

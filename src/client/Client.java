@@ -4,6 +4,7 @@ import client.handlers.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import messages.BroadcastReq;
+import messages.DirectReq;
 import messages.Enter;
 import messages.Status;
 
@@ -95,6 +96,13 @@ public class Client {
         if (userInput.startsWith("/list")) {
             sendMessage("LIST_REQ");
         }
+        if (userInput.startsWith("direct@")) {
+            String body = userInput.substring("direct@ ".length());
+            String[] splitStrings = body.split(" ", 2);
+            String username = splitStrings[0];
+            String message = splitStrings[1];
+            sendMessage("DIRECT_REQ", new DirectReq(username, message));
+        }
     }
 
     public void sendMessage(String command, Object message) throws JsonProcessingException {
@@ -142,6 +150,8 @@ public class Client {
         messageConsumers.put("UNKNOWN_COMMAND", new UnknownCommandHandler());
         messageConsumers.put("PARSE_ERROR", new ParseErrorHandler());
         messageConsumers.put("LIST", new ListHandler());
+        messageConsumers.put("DIRECT_RESP", new DirectRespHandler());
+        messageConsumers.put("DIRECT", new DirectHandler());
     }
 
     public String parseErrorCode(int code) {
@@ -162,6 +172,7 @@ public class Client {
         System.out.println("--- USER GUIDE ---");
         System.out.println("Send message to all: @all <your message>");
         System.out.println("See all users: /list");
+        System.out.println("Send direct message: direct@ <recipient_username> <your message>");
         System.out.println("See user guide: /help");
         System.out.println("Log out: /bye\n");
     }
