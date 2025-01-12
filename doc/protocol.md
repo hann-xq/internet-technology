@@ -336,5 +336,111 @@ S -> C: RESULT: {"winner":"<username>","opponentPlay":"<play>"}
 
 ### Unhappy flow
 
+# 10. File transfer
 
+## 10.1 Request to send file
 
+The sending client initiates a file transfer request to the server.
+
+### Happy flow
+
+```
+C -> S: FILE_SEND_REQ {"receiver":<username>,"filename":<filename>,"checksum":<checksum>}
+S -> C: FILE_SEND_RESP {"status":"OK"}
+```
+
+```
+S -> reciever C: FILE_RECEIVE_REQ {"sender":<username>,"filename":<filename>,"filesize":<filesize>}
+```
+
+- `<username>`: Username of the receiving client.
+- `<filename>`: Name of the file being transferred.
+- `<checksum>`: checksum of the file for integrity verification.
+- `<filesize>`: Size of the file in bytes.
+
+### Unhappy flow
+
+```
+S -> C: FILE_SEND_RESP {"status":"ERROR","code":<error code>}
+```
+
+Possible `<error code>`:
+
+| Error code | Description                |
+|------------|----------------------------|
+| 4000       | No user with such username |
+| 6000       | User not logged in         |
+
+## 10.2 Permission to receive file
+
+The receiving client accepts or denies to receive the file.
+
+### Happy Flow
+
+```
+C -> S: FILE_RECEIVE_RESP {"status":"ACCEPTED"}
+S -> sender C: FILE_TRANSFER_START {"receiver":<username>}
+```
+
+If the request is denied:
+
+```
+C -> S: FILE_RECEIVE_RESP {"status":DENIED}
+S -> sender C: FILE_TRANSFER_ABORT {"receiver":<username>}
+```
+
+## 10.3 Upload file
+
+The sender client uploads the file to the server over the separate socket.
+
+- Sender opens a new socket connection to port 1338.
+- Sender transmits the file data over the socket.
+- Server calculates the checksum of the received file and verifies it against the checksum sent before.
+- Server responds with a status:
+
+### Happy flow
+
+```
+S -> sender C: FILE_UPLOAD_RESP {"status":"OK"}
+```
+
+### Unhappy flow
+
+```
+S -> sender C: FILE_UPLOAD_RESP {"status":"ERROR","code":<error code>}
+```
+
+Possible `<error code>`:
+
+| Error code | Description                    |
+|------------|--------------------------------|
+| 1000       | Checksum mismatch              |
+| 1001       | Connection error during upload |
+
+## 10.4 Download file to receiver client
+
+The receiving client connects to the server to download the file.
+
+- Receiver opens a new socket connection to port 1338.
+- Server streams the file to the receiver.
+- Receiver calculates the checksum of the received file and verifies it against the original checksum.
+- Server responds with a status:
+
+### Happy flow
+
+```
+S -> receiver C: FILE_DOWNLOAD_RESP {"status":"OK"}
+```
+
+### Unhappy flow
+
+```
+S -> receiver C: FILE_DOWNLOAD_RESP {"status":"ERROR","code":<error code>}
+```
+
+Possible `<error code>`:
+
+| Error code | Description                      |
+|------------|----------------------------------|
+| 1000       | Checksum mismatch                |
+| 1001       | Connection error during download |
