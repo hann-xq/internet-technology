@@ -2,7 +2,7 @@ package server.handlers;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import messages.List;
-import messages.Status;
+import messages.ListResp;
 import server.Server;
 import server.ServerClient;
 
@@ -23,7 +23,7 @@ public class ListReqHandler extends MessageHandler{
                 ArrayList<String> users = new ArrayList<>(this.server.getLoggedInUsers());
                 this.client.sendMessage("LIST", new List(users));
             } else {
-                this.client.sendMessage("LIST_RESP", new Status("ERROR", 6000));
+                this.client.sendMessage("LIST_RESP", new ListResp("ERROR", 6000));
             }
         } catch (JsonProcessingException e) {
             System.err.println("Error sending list response message: " + e.getMessage());

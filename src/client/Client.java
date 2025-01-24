@@ -3,10 +3,7 @@ package client;
 import client.handlers.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.BroadcastReq;
-import messages.DirectReq;
-import messages.Enter;
-import messages.Status;
+import messages.*;
 
 import java.io.*;
 import java.net.Socket;
@@ -23,6 +20,7 @@ public class Client {
     private PrintWriter writer;
     private BufferedReader reader;
     private HashMap<String, Consumer<String>> messageConsumers = new HashMap<>();
+    private String username;
 
     public Client() {
         createMessageConsumer();
@@ -49,7 +47,6 @@ public class Client {
 
     public void startConnection() throws IOException {
         this.socket = new Socket(SERVER_ADDRESS, SERVER_PORT);
-        // Get the input and output stream from the socket.
         InputStream is = socket.getInputStream();
         OutputStream os = socket.getOutputStream();
         this.reader = new BufferedReader(new InputStreamReader(is));
@@ -103,6 +100,16 @@ public class Client {
             String message = splitStrings[1];
             sendMessage("DIRECT_REQ", new DirectReq(username, message));
         }
+        if (userInput.startsWith("/game")) {
+            String[] splitStrings = userInput.split(" ", 2);
+            String body = splitStrings[1];
+            sendMessage("START_GAME_REQ", new StartGameReq(body));
+        }
+        if (userInput.startsWith("/rps")) {
+            String[] splitStrings = userInput.split(" ", 2);
+            String body = splitStrings[1];
+            sendMessage("GAME_PLAY_REQ", new GamePlayReq(body));
+        }
     }
 
     public void sendMessage(String command, Object message) throws JsonProcessingException {
@@ -125,10 +132,11 @@ public class Client {
 
                 String response = reader.readLine();
                 String responseStatus = response.split(" ", 2)[1];
-                Status sm = mapper.readValue(responseStatus, Status.class);
+                EnterResp sm = mapper.readValue(responseStatus, EnterResp.class);
 
                 if (sm.status().equals("OK")) {
                     isLoggedIn = true;
+                    this.username = username;
                 } else {
                     System.out.println(parseErrorCode(sm.code()));
                 }
@@ -152,6 +160,10 @@ public class Client {
         messageConsumers.put("LIST", new ListHandler());
         messageConsumers.put("DIRECT_RESP", new DirectRespHandler());
         messageConsumers.put("DIRECT", new DirectHandler());
+        messageConsumers.put("START_GAME_RESP", new StartGameRespHandler());
+        messageConsumers.put("GAME_STARTED", new GameStartedHandler());
+        messageConsumers.put("GAME_PLAY_RESP", new GamePlayRespHandler());
+        messageConsumers.put("RESULT", new ResultHandler(this));
     }
 
     public String parseErrorCode(int code) {
@@ -170,10 +182,16 @@ public class Client {
     public void printMenu() {
         System.out.println("\n----- Chat Application -----\n");
         System.out.println("--- USER GUIDE ---");
-        System.out.println("Send message to all: @all <your message>");
-        System.out.println("See all users: /list");
-        System.out.println("Send direct message: direct@ <recipient_username> <your message>");
-        System.out.println("See user guide: /help");
-        System.out.println("Log out: /bye\n");
+        System.out.println("- Send message to all: @all <your message>");
+        System.out.println("- See all users: /list");
+        System.out.println("- Send direct message: direct@ <recipient_username> <your message>");
+        System.out.println("- Play Rock/Paper/Scissors with another user: /game <username>\n" +
+                "\tTo make a move: \n\t\t/rps r (for rock) \n\t\t/rps p (for paper) \n\t\t/rps s (for scissors)");
+        System.out.println("- See user guide: /help");
+        System.out.println("- Log out: /bye\n");
+    }
+
+    public String getUsername() {
+        return username;
     }
 }

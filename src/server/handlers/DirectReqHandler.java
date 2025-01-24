@@ -36,19 +36,18 @@ public class DirectReqHandler extends MessageHandler {
 
     private boolean errorCheck(String recipient) {
         try {
-            if (this.server.usernameExists(this.client.getUsername())) {
-                if (this.server.usernameExists(recipient)) {
-                    this.client.sendMessage("DIRECT_RESP", new DirectResp("OK", null));
-                    return true;
-                }
-                else {
-                    this.client.sendMessage("DIRECT_RESP", new DirectResp("ERROR", 4000));
-                    return false;
-                }
-            } else {
+            if (!this.server.usernameExists(this.client.getUsername())) {
                 this.client.sendMessage("DIRECT_RESP", new DirectResp("ERROR", 6000));
                 return false;
             }
+            if (this.server.usernameExists(recipient)) {
+                this.client.sendMessage("DIRECT_RESP", new DirectResp("OK", null));
+                return true;
+            } else {
+                this.client.sendMessage("DIRECT_RESP", new DirectResp("ERROR", 4000));
+                return false;
+            }
+
         } catch (JsonProcessingException e) {
             System.err.println("Error sending direct response message: " + e.getMessage());
         }

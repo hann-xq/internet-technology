@@ -1,8 +1,8 @@
 package server;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import messages.Ready;
+import messages.Result;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -16,15 +16,15 @@ public class Server {
     private final static String SERVER_VERSION = "1.6.0";
     private ServerSocket serverSocket;
     private ConcurrentHashMap<String, ServerClient> loggedInUsers;
-
-
-    public static void main(String[] args) {
-        new Server().run();
-    }
+    private RPSGame rpsGame = null;
 
     public Server() {
         ConcurrentHashMap<String, ServerClient> map = new ConcurrentHashMap<>();
         this.loggedInUsers = map;
+    }
+
+    public static void main(String[] args) {
+        new Server().run();
     }
 
     public void run() {
@@ -55,6 +55,9 @@ public class Server {
     }
 
     public boolean usernameExists(String username) {
+        if (username == null) {
+            return false;
+        }
         return loggedInUsers.containsKey(username);
     }
 
@@ -81,5 +84,39 @@ public class Server {
 
     public ServerClient getLoggedInUser(String username) {
         return loggedInUsers.get(username);
+    }
+
+    public void startGame(RPSGame rpsGame) {
+        this.rpsGame = rpsGame;
+    }
+
+    public boolean gameInProgress() {
+        return rpsGame != null;
+    }
+
+    public String[] getPlayers() {
+        String[] players = new String[2];
+        players[0] = this.rpsGame.getPlayer1();
+        players[1] = this.rpsGame.getPlayer2();
+        return players;
+    }
+
+    public void playGame(ServerClient client, String move) {
+        this.rpsGame.playGame(client, move);
+        if (this.rpsGame.bothMovesSet()) {
+            ServerClient player1 = this.getLoggedInUser(this.rpsGame.getPlayer1());
+            ServerClient player2 = this.getLoggedInUser(this.rpsGame.getPlayer2());
+
+            String winner = this.rpsGame.getWinner();
+
+            try {
+                player1.sendMessage("RESULT", new Result(winner, this.rpsGame.getMove2()));
+                player2.sendMessage("RESULT", new Result(winner, this.rpsGame.getMove1()));
+            } catch (JsonProcessingException e) {
+                System.err.println("Error sending game result");
+            }
+
+            this.rpsGame = null;
+        }
     }
 }

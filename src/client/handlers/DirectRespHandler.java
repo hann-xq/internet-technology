@@ -1,7 +1,7 @@
 package client.handlers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.Status;
+import messages.DirectResp;
 
 import java.io.IOException;
 import java.util.function.Consumer;
@@ -12,7 +12,7 @@ public class DirectRespHandler implements Consumer<String> {
     @Override
     public void accept(String message) {
         try {
-            Status sm = mapper.readValue(message, Status.class);
+            DirectResp sm = mapper.readValue(message, DirectResp.class);
             if (sm.status().equals("ERROR")) {
                 System.out.println(parseErrorCode(sm.code()));
             }

@@ -194,6 +194,7 @@ C -> S: LIST_REQ
 S -> C: LIST {"users":[<list>]}
 (Server sends a list of connected users)
 ```
+
 `<list>` : the list of all connected users in the server
 
 ## Unhappy flow
@@ -204,9 +205,9 @@ S -> C: LIST_RESP {"status":"ERROR","code":<code>}
 
 Possible `<error code>`:
 
-| Error code | Description                |
-|------------|----------------------------|
-| 6000       | User not logged in         |
+| Error code | Description        |
+|------------|--------------------|
+| 6000       | User not logged in |
 
 # 8. Send private messages
 
@@ -219,6 +220,7 @@ confirmation that the message has been sent.
 C -> S: DIRECT_REQ {"username":"<username>","message":"<message>"}
 S -> C: DIRECT_RESP {"status":"OK"}
 ```
+
 - `<username`: username of the receiver of the message
 - `<message>`: the message that must be sent.
 
@@ -251,17 +253,21 @@ Possible `<error code>`:
 ### Happy flow
 
 The user requests to start the game.
+
 ```
 C1 -> S: START_GAME_REQ {"username":"<username>"}
-S -> C1: START_GAME_RESP: {"status":"OK"}
+S -> C1: START_GAME_RESP {"status":"OK"}
 ```
+
 - `<username>`: the username of the opposing player.
 
 If the status is OK, the game immediately starts.
 On the other player's end, they receive a message that a game is started.
+
 ```
 S -> C2: GAME_STARTED {"username":"<username>"}
 ```
+
 - `<username>`: the username of the opposing player.
 
 ### Unhappy flow
@@ -269,72 +275,90 @@ S -> C2: GAME_STARTED {"username":"<username>"}
 If a user wants to start playing while there is already a game happening, they receive an error message.
 If a user wants to start playing while they are already in the game, they will receive an error message.
 If the user wants to invite a player using an unknown username, they will receive an error message.
+
 ```
 C -> S: START_GAME_REQ {"username":"<username>"}
-S -> C: START_GAME_RESP: {"status":"ERROR","code":<code>}
+S -> C: START_GAME_RESP {"status":"ERROR","code":<code>}
 ```
+
+In the case of error code 2000, the response message will be different
+
+```
+C -> S: START_GAME_REQ {"username":"<username>"}
+S -> C: START_GAME_RESP {"status":"ERROR","code":<code>, "player1":<username>,"player2":<username>}
+```
+
+- `<username>`: the username of the players in the current game.
 
 Possible `<error code>`:
 
-| Error code | Description                |
-|------------|----------------------------|
-| 2000       | Game already playing       |
-| 2001       | User is already in game    |
-| 4000       | No user with such username |
+| Error code | Description                   |
+|------------|-------------------------------|
+| 2000       | A game is already in progress |
+| 2001       | User is already in game       |
+| 4000       | No user with such username    |
+| 6000       | Not logged in                 |
+
+
 
 ## Playing the game
 
 ### Happy flow
 
-After the game starts, each player has 15 seconds to send their play of the round.
+After the game starts, each player has 15 seconds to send their move of the round.
+
 ```
-C -> S: GAME_PLAY_REQ {"play":"<play>"} 
+C -> S: GAME_PLAY_REQ {"move":"<move>"} 
 S -> C: GAME_PLAY_RESP {"status":"OK"}
 ```
-- `<play>`: the play that the user picks (rock/paper/scissor).
+
+- `<play>`: the move that the user picks (rock/paper/scissor).
 
 Possible plays:
 
-| Play     | Message                |
-|----------|------------------------|
-| ROCK     | GAME_PLAY {"play":"r"} |
-| PAPER    | GAME_PLAY {"play":"p"} |
-| SCISSORS | GAME_PLAY {"play":"s"} |
+| Play     | Message                    |
+|----------|----------------------------|
+| ROCK     | GAME_PLAY_REQ {"move":"r"} |
+| PAPER    | GAME_PLAY_REQ {"move":"p"} |
+| SCISSORS | GAME_PLAY_REQ {"move":"s"} |
 
 ### Unhappy flow
 
-If after 15 seconds, and the user/the opponent has not dealt their play yet, the server will send an error message to both players.
+If after 15 seconds, and the user/the opponent has not dealt their move yet, the server will send an error message to
+both players.
 
 ```
-C -> S: GAME_PLAY_REQ {"play":"<play>"} 
+C -> S: GAME_PLAY_REQ {"move":"<move>"} 
 S -> C: GAME_PLAY_RESP {"status":"ERROR","code":<code>}
 ```
-- `<play>`: the play that the user picks (rock/paper/scissor).
+
+- `<play>`: the move that the user picks (rock/paper/scissor).
 
 Possible `<error code>`:
 
 | Error code | Description       |
 |------------|-------------------|
-| 2002       | Player time out   |
-| 2003       | Opponent time out |
-| 2004       | Cannot play twice |
-| 2005       | Invalid play      |
-| 2006       | Not in game       |
-| 6000       | Not logged in     |
+| 2002       | Cannot play twice | 
+| 2003       | Invalid move      | 
+| 2004       | Not in game       | 
+| 6000       | Not logged in     | 
 
 ## Results of the game
 
 ### Happy flow
 
-After the server receives plays from both players, it sends the results back to **both** players
+After the server receives moves from both players, it sends the results back to **both** players
 
 ```
-S -> C: RESULT: {"winner":"<username>","opponentPlay":"<play>"}
+S -> C: RESULT {"winner":"<username>","opponentPlay":"<play>"}
 ```
+
 - `<username>`: username of the user that won the game. If it is a tie, then it is `null`.
 - `<play>`: what the opposing player draws in the game
 
 ### Unhappy flow
+
+None
 
 # 10. File transfer
 
@@ -344,13 +368,11 @@ The sending client initiates a file transfer request to the server.
 
 ### Happy flow
 
-```
-C -> S: FILE_SEND_REQ {"receiver":<username>,"filename":<filename>,"checksum":<checksum>}
-S -> C: FILE_SEND_RESP {"status":"OK"}
-```
+*C1 and C2 will be called sender C and receiver C to be more clear
 
 ```
-S -> reciever C: FILE_RECEIVE_REQ {"sender":<username>,"filename":<filename>,"filesize":<filesize>}
+sender C -> S: FILE_SEND_REQ {"receiver":<username>,"filename":<filename>,"filesize":<filesize>,"checksum":<checksum>}
+S -> sender C: FILE_SEND_RESP {"status":"OK"}
 ```
 
 - `<username>`: Username of the receiving client.
@@ -358,10 +380,19 @@ S -> reciever C: FILE_RECEIVE_REQ {"sender":<username>,"filename":<filename>,"fi
 - `<checksum>`: checksum of the file for integrity verification.
 - `<filesize>`: Size of the file in bytes.
 
+```
+S -> receiver C: FILE_RECEIVE_REQ {"sender":<username>,"filename":<filename>,"filesize":<filesize>,"checksum":<checksum>}
+```
+
+- `<username>`: Username of the sender.
+- `<filename>`: Name of the file being transferred.
+- `<checksum>`: checksum of the file for integrity verification.
+- `<filesize>`: Size of the file in bytes.
+
 ### Unhappy flow
 
 ```
-S -> C: FILE_SEND_RESP {"status":"ERROR","code":<error code>}
+S -> sender C: FILE_SEND_RESP {"status":"ERROR","code":<error code>}
 ```
 
 Possible `<error code>`:
@@ -378,14 +409,14 @@ The receiving client accepts or denies to receive the file.
 ### Happy Flow
 
 ```
-C -> S: FILE_RECEIVE_RESP {"status":"ACCEPTED"}
+receiver C -> S: FILE_RECEIVE_RESP {"status":"ACCEPTED","sender":<sender username>}
 S -> sender C: FILE_TRANSFER_START {"receiver":<username>}
 ```
 
 If the request is denied:
 
 ```
-C -> S: FILE_RECEIVE_RESP {"status":DENIED}
+receiver C -> S: FILE_RECEIVE_RESP {"status":"DENIED","sender":<sender username>}
 S -> sender C: FILE_TRANSFER_ABORT {"receiver":<username>}
 ```
 
@@ -396,7 +427,7 @@ The sender client uploads the file to the server over the separate socket.
 - Sender opens a new socket connection to port 1338.
 - Sender transmits the file data over the socket.
 - Server calculates the checksum of the received file and verifies it against the checksum sent before.
-- Server responds with a status:
+- After these steps, the server responds with a status:
 
 ### Happy flow
 

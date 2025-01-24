@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import messages.Broadcast;
 import messages.BroadcastReq;
-import messages.Status;
+import messages.BroadcastResp;
 import server.Server;
 import server.ServerClient;
 
@@ -30,9 +30,9 @@ public class BroadcastReqHandler extends MessageHandler {
 
         try {
             if (this.server.usernameExists(this.client.getUsername())) {
-                this.client.sendMessage("BROADCAST_RESP", new Status("OK", null));
+                this.client.sendMessage("BROADCAST_RESP", new BroadcastResp("OK", null));
             } else {
-                this.client.sendMessage("BROADCAST_RESP", new Status("ERROR", 6000));
+                this.client.sendMessage("BROADCAST_RESP", new BroadcastResp("ERROR", 6000));
             }
         } catch (JsonProcessingException e) {
             System.err.println("Error sending broadcast response message: " + e.getMessage());

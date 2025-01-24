@@ -3,8 +3,8 @@ package server.handlers;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import messages.Enter;
+import messages.EnterResp;
 import messages.Joined;
-import messages.Status;
 import server.Server;
 import server.ServerClient;
 
@@ -39,21 +39,21 @@ public class EnterHandler extends MessageHandler {
 
         try {
             if (this.server.alreadyLoggedIn(this.client)) {
-                this.client.sendMessage("ENTER_RESP", new Status("ERROR", 5002));
+                this.client.sendMessage("ENTER_RESP", new EnterResp("ERROR", 5002));
                 return;
             }
 
             if (!isValidUsername(username)) {
-                this.client.sendMessage("ENTER_RESP", new Status("ERROR", 5001));
+                this.client.sendMessage("ENTER_RESP", new EnterResp("ERROR", 5001));
                 return;
             }
 
             if (server.usernameExists(username)) {
-                this.client.sendMessage("ENTER_RESP", new Status("ERROR", 5000));
+                this.client.sendMessage("ENTER_RESP", new EnterResp("ERROR", 5000));
                 return;
             }
 
-            this.client.sendMessage("ENTER_RESP", new Status("OK", null));
+            this.client.sendMessage("ENTER_RESP", new EnterResp("OK", null));
             this.client.setUsername(username);
             sendJoinedMessage();
             this.server.addLoggedInUser(username, this.client);

@@ -2,6 +2,7 @@ package server;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import messages.GamePlayReq;
 import messages.PongError;
 import server.handlers.*;
 
@@ -12,14 +13,14 @@ import java.util.Timer;
 import java.util.TimerTask;
 
 public class ServerClient {
+    public boolean pongReceived = true;
+    protected String username;
     private Socket socket;
     private PrintWriter writer;
     private BufferedReader reader;
     private Server server;
-    protected String username;
     private ObjectMapper mapper = new ObjectMapper();
     private HashMap<String, MessageHandler> messageConsumers = new HashMap<>();
-    public boolean pongReceived = true;
     private Timer pingTimer;
 
     public ServerClient(Socket socket, Server server) {
@@ -115,6 +116,8 @@ public class ServerClient {
         messageConsumers.put("PONG", new PongHandler(this));
         messageConsumers.put("LIST_REQ", new ListReqHandler(this.server, this));
         messageConsumers.put("DIRECT_REQ", new DirectReqHandler(this.server, this));
+        messageConsumers.put("START_GAME_REQ", new StartGameReqHandler(this.server, this));
+        messageConsumers.put("GAME_PLAY_REQ", new GamePlayReqHandler(this.server, this));
     }
 
     public void sendMessage(String command, Object message) throws JsonProcessingException {

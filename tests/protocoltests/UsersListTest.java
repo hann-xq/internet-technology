@@ -1,12 +1,15 @@
 package protocoltests;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import messages.List;
+import messages.ListResp;
 import org.junit.jupiter.api.*;
-import protocoltests.protocol.messages.Enter;
-import protocoltests.protocol.messages.Status;
+import messages.Enter;
 import protocoltests.protocol.utils.Utils;
 
 import java.io.*;
 import java.net.Socket;
+import java.util.ArrayList;
 import java.util.Properties;
 
 import static java.time.Duration.ofMillis;
@@ -23,7 +26,7 @@ public class UsersListTest {
 
     @BeforeAll
     static void setupAll() throws IOException {
-        InputStream in = AcceptedUsernames.class.getResourceAsStream("testconfig.properties");
+        InputStream in = UsersListTest.class.getResourceAsStream("testconfig.properties");
         PROPS.load(in);
         in.close();
     }
@@ -77,8 +80,37 @@ public class UsersListTest {
         outUser1.println("LIST_REQ");
         outUser1.flush();
         String fromUser1 = receiveLineWithTimeout(inUser1);
-        Status listResp = Utils.messageToObject(fromUser1);
+        List listResp = Utils.messageToObject(fromUser1);
+        ArrayList<String> list = listResp.users();
+        ArrayList<String> expected = new ArrayList<>();
+        expected.add("user1");
+        expected.add("user2");
+        expected.add("user3");
+        assertEquals(expected, list);
+    }
 
+    @Test
+    void WhenNotLoggedInUserSendListRequestMessage_ThenReturnsError() throws JsonProcessingException {
+        receiveLineWithTimeout(inUser1); //ready msg
+        receiveLineWithTimeout(inUser2); //ready msg
+        receiveLineWithTimeout(inUser3); //ready msg
+
+        // Connect user1
+        outUser1.println(Utils.objectToMessage(new Enter("user1")));
+        outUser1.flush();
+        receiveLineWithTimeout(inUser1); //OK
+
+        // Connect user2
+        outUser2.println(Utils.objectToMessage(new Enter("user2")));
+        outUser2.flush();
+        receiveLineWithTimeout(inUser2); //OK
+        receiveLineWithTimeout(inUser1); //JOINED
+
+        outUser3.println("LIST_REQ");
+        outUser3.flush();
+        String resUser1 = receiveLineWithTimeout(inUser3);
+        ListResp status = Utils.messageToObject(resUser1);
+        assertEquals(new ListResp("ERROR", 6000), status);
     }
 
     private String receiveLineWithTimeout(BufferedReader reader) {

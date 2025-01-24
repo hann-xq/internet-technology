@@ -2,7 +2,10 @@ package protocoltests.protocol.utils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import protocoltests.protocol.messages.*;
+import messages.*;
+import protocoltests.protocol.messages.ParseError;
+import protocoltests.protocol.messages.Ping;
+import protocoltests.protocol.messages.Pong;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -24,7 +27,10 @@ public class Utils {
         objToNameMapping.put(Ready.class, "READY");
         objToNameMapping.put(Ping.class, "PING");
         objToNameMapping.put(List.class, "LIST");
-        objToNameMapping.put(Status.class, "LIST_RESP");
+        objToNameMapping.put(ListResp.class, "LIST_RESP");
+        objToNameMapping.put(DirectReq.class, "DIRECT_REQ");
+        objToNameMapping.put(DirectResp.class, "DIRECT_RESP");
+        objToNameMapping.put(Direct.class, "DIRECT");
     }
 
     public static String objectToMessage(Object object) throws JsonProcessingException {
