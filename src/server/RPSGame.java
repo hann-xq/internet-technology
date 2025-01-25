@@ -43,11 +43,11 @@ public class RPSGame {
                 return;
             }
             if (!isValidMove(move)) {
-                client.sendMessage("GAME_MOVE_RESP", new GamePlayResp("ERROR", 2003));
+                client.sendMessage("GAME_PLAY_RESP", new GamePlayResp("ERROR", 2003));
                 return;
             }
 
-            client.sendMessage("GAME_MOVE_RESP", new GamePlayResp("OK", null));
+            client.sendMessage("GAME_PLAY_RESP", new GamePlayResp("OK", null));
             if (client.getUsername().equals(player1)) {
                 setMove1(move);
             } else {

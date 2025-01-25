@@ -31,6 +31,12 @@ public class Utils {
         objToNameMapping.put(DirectReq.class, "DIRECT_REQ");
         objToNameMapping.put(DirectResp.class, "DIRECT_RESP");
         objToNameMapping.put(Direct.class, "DIRECT");
+        objToNameMapping.put(StartGameReq.class, "START_GAME_REQ");
+        objToNameMapping.put(StartGameResp.class, "START_GAME_RESP");
+        objToNameMapping.put(GameStarted.class, "GAME_STARTED");
+        objToNameMapping.put(GamePlayReq.class, "GAME_PLAY_REQ");
+        objToNameMapping.put(GamePlayResp.class, "GAME_PLAY_RESP");
+        objToNameMapping.put(Result.class, "RESULT");
     }
 
     public static String objectToMessage(Object object) throws JsonProcessingException {

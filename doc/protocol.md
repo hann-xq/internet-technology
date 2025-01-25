@@ -299,7 +299,17 @@ Possible `<error code>`:
 | 4000       | No user with such username    |
 | 6000       | Not logged in                 |
 
+If one player disconnects during the game, the game is ended. The other player will get an error message
 
+```
+S -> C: GAME_ERROR {"status":"ERROR","code":<code>}
+```
+
+Possible `<error code>`:
+
+| Error code | Description                  |
+|------------|------------------------------|
+| 2005       | Other player is disconnected |
 
 ## Playing the game
 

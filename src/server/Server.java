@@ -1,6 +1,7 @@
 package server;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import messages.GameError;
 import messages.Ready;
 import messages.Result;
 
@@ -76,6 +77,19 @@ public class Server {
 
     public void removeLoggedInUser(String username) {
         loggedInUsers.remove(username);
+        if (this.rpsGame != null && this.rpsGame.isInGame(username)) {
+            if (username.equals(this.rpsGame.getPlayer1())) {
+                ServerClient player2 = this.getLoggedInUser(this.rpsGame.getPlayer2());
+                try {
+                    player2.sendMessage("GAME_ERROR", new GameError("ERROR", 2005));
+                } catch (JsonProcessingException e) {
+                    System.err.println("Error sending game error");
+                }
+            }
+            this.rpsGame = null;
+        }
+
+
     }
 
     public boolean alreadyLoggedIn(ServerClient client) {
