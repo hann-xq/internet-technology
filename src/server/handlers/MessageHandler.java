@@ -1,9 +1,6 @@
 package server.handlers;
 
-import server.Server;
 import server.ServerClient;
-
-import java.io.PrintWriter;
 
 public abstract class MessageHandler {
     protected final ServerClient client;
