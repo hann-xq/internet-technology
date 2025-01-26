@@ -1,12 +1,34 @@
 package client;
 
-import client.handlers.*;
+import client.handlers.JoinedHandler;
+import client.handlers.LeftHandler;
+import client.handlers.ParseErrorHandler;
+import client.handlers.UnknownCommandHandler;
+import client.handlers.broadcast.BroadcastHandler;
+import client.handlers.broadcast.BroadcastRespHandler;
+import client.handlers.directMessage.DirectHandler;
+import client.handlers.directMessage.DirectRespHandler;
+import client.handlers.fileTransfer.*;
+import client.handlers.list.ListHandler;
+import client.handlers.rpsGame.GamePlayRespHandler;
+import client.handlers.rpsGame.GameStartedHandler;
+import client.handlers.rpsGame.ResultHandler;
+import client.handlers.rpsGame.StartGameRespHandler;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.*;
+import fileTransferUtils.ChecksumUtil;
+import fileTransferUtils.FileTransferUtil;
+import messages.broadcast.BroadcastReq;
+import messages.directMessage.DirectReq;
+import messages.fileTransfer.*;
+import messages.login.Enter;
+import messages.login.EnterResp;
+import messages.rpsGame.GamePlayReq;
+import messages.rpsGame.StartGameReq;
 
 import java.io.*;
 import java.net.Socket;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.Scanner;
 import java.util.function.Consumer;
@@ -21,6 +43,8 @@ public class Client {
     private BufferedReader reader;
     private HashMap<String, Consumer<String>> messageConsumers = new HashMap<>();
     private String username;
+    private Socket fileTransferSocket;
+    private TransferRequest transferRequest;
 
     public Client() {
         createMessageConsumer();
@@ -51,7 +75,10 @@ public class Client {
         OutputStream os = socket.getOutputStream();
         this.reader = new BufferedReader(new InputStreamReader(is));
         this.writer = new PrintWriter(os);
+    }
 
+    public void openSocketForFileTransfer() throws IOException {
+        this.fileTransferSocket = new Socket(SERVER_ADDRESS, 1338);
     }
 
     public void startServerResponseThread() {
@@ -110,6 +137,19 @@ public class Client {
             String body = splitStrings[1];
             sendMessage("GAME_PLAY_REQ", new GamePlayReq(body));
         }
+        if (userInput.startsWith("/accept")) {
+            sendMessage("FILE_RECEIVE_RESP", new FileReceiveResp("ACCEPTED", transferRequest.sender(), transferRequest.filename()));
+        }
+        if (userInput.startsWith("/deny")) {
+            sendMessage("FILE_RECEIVE_RESP", new FileReceiveResp("DENIED", transferRequest.sender(), transferRequest.filename()));
+        }
+        if (userInput.startsWith("/file")) {
+            String[] splitStrings = userInput.split(" ", 3);
+            String receiverUsername = splitStrings[1];
+            String filePath = splitStrings[2];
+            sendMessage("FILE_SEND_REQ", new FileSendReq(receiverUsername, filePath, getChecksum(filePath)));
+        }
+
     }
 
     public void sendMessage(String command, Object message) throws JsonProcessingException {
@@ -164,6 +204,12 @@ public class Client {
         messageConsumers.put("GAME_STARTED", new GameStartedHandler());
         messageConsumers.put("GAME_PLAY_RESP", new GamePlayRespHandler());
         messageConsumers.put("RESULT", new ResultHandler(this));
+        messageConsumers.put("FILE_SEND_RESP", new FileSendRespHandler());
+        messageConsumers.put("FILE_RECEIVE_REQ", new FileReceiveReqHandler(this));
+        messageConsumers.put("FILE_TRANSFER_START", new FileTransferStartHandler(this));
+        messageConsumers.put("FILE_TRANSFER_ABORT", new FileTransferAbortHandler());
+        messageConsumers.put("FILE_RECEIVE_ERROR", new FileReceiveErrorHandler());
+        messageConsumers.put("FILE_TRANSFER_INFO", new FileTransferInfoHandler(this));
     }
 
     public String parseErrorCode(int code) {
@@ -182,16 +228,84 @@ public class Client {
     public void printMenu() {
         System.out.println("\n----- Chat Application -----\n");
         System.out.println("--- USER GUIDE ---");
-        System.out.println("- Send message to all: @all <your message>");
+        System.out.println("- Send message to all: @all <your_message>");
         System.out.println("- See all users: /list");
-        System.out.println("- Send direct message: direct@ <recipient_username> <your message>");
-        System.out.println("- Play Rock/Paper/Scissors with another user: /game <username>\n" +
-                "\tTo make a move: \n\t\t/rps r (for rock) \n\t\t/rps p (for paper) \n\t\t/rps s (for scissors)");
+        System.out.println("- Send direct message: direct@ <recipient_username> <your_message>");
+        System.out.println("""
+                - Play Rock/Paper/Scissors with another user: /game <username>
+                \tTo make a move:\s
+                \t\t/rps r (for rock)\s
+                \t\t/rps p (for paper)\s
+                \t\t/rps s (for scissors)""");
+        System.out.println("- Send a file: /file <receiver_username> <full_file_path>");
         System.out.println("- See user guide: /help");
         System.out.println("- Log out: /bye\n");
     }
 
     public String getUsername() {
         return username;
+    }
+
+    public void setTransferRequest(TransferRequest transferRequest) {
+        this.transferRequest = transferRequest;
+    }
+
+    public String getChecksum(String filePath) {
+        try {
+            return ChecksumUtil.calculateChecksum(filePath);
+        } catch (IOException | NoSuchAlgorithmException e) {
+            System.err.println("Failed to calculate checksum");
+        }
+        return null;
+    }
+
+    public void uploadFile(FileTransferStart mes) {
+        FileInputStream fis;
+        OutputStream os;
+        try {
+            fis = new FileInputStream(mes.filepath());
+            os = fileTransferSocket.getOutputStream();
+            os.write('s');
+            os.write(mes.UUID().toString().getBytes());
+            os.flush();
+            fis.transferTo(os);
+        } catch (IOException e) {
+            System.err.println("Failed to upload file: " + FileTransferUtil.getFileName(mes.filepath()));
+        } finally {
+            try {
+                fileTransferSocket.close();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
+    public void downloadFile(FileTransferInfo mes) {
+        File outputFile = new File("../", "result" + mes.filename());
+        InputStream is;
+        FileOutputStream fos;
+        OutputStream os;
+        try {
+            is = fileTransferSocket.getInputStream();
+            fos = new FileOutputStream(outputFile);
+            os = fileTransferSocket.getOutputStream();
+            os.write('r');
+            os.write(mes.uuid().toString().getBytes());
+            os.flush();
+            is.transferTo(fos);
+        } catch (IOException e) {
+            System.err.println("Failed to download file" + e.getMessage());
+        }
+
+        // Verify the file's integrity by recalculating the checksum
+        try {
+            String checksum = ChecksumUtil.calculateChecksum(outputFile.getPath());
+            if (!checksum.equals(mes.checksum())) {
+                throw new IllegalStateException("File integrity check failed. Expected checksum: "
+                        + mes.checksum() + ", Actual checksum: " + checksum);
+            }
+        } catch (IOException | NoSuchAlgorithmException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

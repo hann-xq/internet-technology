@@ -1,7 +1,8 @@
 package protocoltests;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import messages.*;
+import messages.login.Enter;
+import messages.rpsGame.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;

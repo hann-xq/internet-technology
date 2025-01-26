@@ -2,8 +2,8 @@ package protocoltests;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.junit.jupiter.api.*;
-import messages.BroadcastResp;
-import messages.EnterResp;
+import messages.broadcast.BroadcastResp;
+import messages.login.EnterResp;
 import protocoltests.protocol.utils.Utils;
 
 import java.io.*;

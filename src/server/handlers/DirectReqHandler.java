@@ -2,9 +2,9 @@ package server.handlers;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.Direct;
-import messages.DirectReq;
-import messages.DirectResp;
+import messages.directMessage.Direct;
+import messages.directMessage.DirectReq;
+import messages.directMessage.DirectResp;
 import server.Server;
 import server.ServerClient;
 

@@ -1,8 +1,8 @@
 package server.handlers;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import messages.List;
-import messages.ListResp;
+import messages.list.List;
+import messages.list.ListResp;
 import server.Server;
 import server.ServerClient;
 

@@ -2,9 +2,12 @@ package server;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.GamePlayReq;
 import messages.PongError;
 import server.handlers.*;
+import server.handlers.fileTransfer.FileReceiveRespHandler;
+import server.handlers.fileTransfer.FileSendReqHandler;
+import server.handlers.rpsGame.GamePlayReqHandler;
+import server.handlers.rpsGame.StartGameReqHandler;
 
 import java.io.*;
 import java.net.Socket;
@@ -37,7 +40,6 @@ public class ServerClient {
             OutputStream os = socket.getOutputStream();
             this.reader = new BufferedReader(new InputStreamReader(is));
             this.writer = new PrintWriter(os);
-
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -111,6 +113,7 @@ public class ServerClient {
     }
 
     private void createMessageConsumer() {
+        messageConsumers.put("BYE", new ByeHandler(this.server, this));
         messageConsumers.put("ENTER", new EnterHandler(this.server, this));
         messageConsumers.put("BROADCAST_REQ", new BroadcastReqHandler(this.server, this));
         messageConsumers.put("PONG", new PongHandler(this));
@@ -118,6 +121,8 @@ public class ServerClient {
         messageConsumers.put("DIRECT_REQ", new DirectReqHandler(this.server, this));
         messageConsumers.put("START_GAME_REQ", new StartGameReqHandler(this.server, this));
         messageConsumers.put("GAME_PLAY_REQ", new GamePlayReqHandler(this.server, this));
+        messageConsumers.put("FILE_SEND_REQ", new FileSendReqHandler(this.server,this));
+        messageConsumers.put("FILE_RECEIVE_RESP", new FileReceiveRespHandler(this.server, this));
     }
 
     public void sendMessage(String command, Object message) throws JsonProcessingException {

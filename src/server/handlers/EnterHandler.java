@@ -2,9 +2,9 @@ package server.handlers;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.Enter;
-import messages.EnterResp;
-import messages.Joined;
+import messages.login.Enter;
+import messages.login.EnterResp;
+import messages.login.Joined;
 import server.Server;
 import server.ServerClient;
 

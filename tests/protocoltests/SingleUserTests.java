@@ -1,6 +1,9 @@
 package protocoltests;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import messages.login.Enter;
+import messages.login.EnterResp;
+import messages.login.Ready;
 import org.junit.jupiter.api.*;
 import messages.*;
 import protocoltests.protocol.messages.ParseError;

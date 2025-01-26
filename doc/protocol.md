@@ -381,23 +381,20 @@ The sending client initiates a file transfer request to the server.
 *C1 and C2 will be called sender C and receiver C to be more clear
 
 ```
-sender C -> S: FILE_SEND_REQ {"receiver":<username>,"filename":<filename>,"filesize":<filesize>,"checksum":<checksum>}
+sender C -> S: FILE_SEND_REQ {"receiver":<username>,"filepath":<filepath>,"checksum":<checksum>}
 S -> sender C: FILE_SEND_RESP {"status":"OK"}
 ```
 
 - `<username>`: Username of the receiving client.
-- `<filename>`: Name of the file being transferred.
+- `<filepath>`: Path (on the sender side) of the file being transferred.
 - `<checksum>`: checksum of the file for integrity verification.
-- `<filesize>`: Size of the file in bytes.
 
 ```
-S -> receiver C: FILE_RECEIVE_REQ {"sender":<username>,"filename":<filename>,"filesize":<filesize>,"checksum":<checksum>}
+S -> receiver C: FILE_RECEIVE_REQ {"sender":<username>,"filename":<filename>}
 ```
 
 - `<username>`: Username of the sender.
 - `<filename>`: Name of the file being transferred.
-- `<checksum>`: checksum of the file for integrity verification.
-- `<filesize>`: Size of the file in bytes.
 
 ### Unhappy flow
 
@@ -418,70 +415,49 @@ The receiving client accepts or denies to receive the file.
 
 ### Happy Flow
 
-```
-receiver C -> S: FILE_RECEIVE_RESP {"status":"ACCEPTED","sender":<sender username>}
-S -> sender C: FILE_TRANSFER_START {"receiver":<username>}
-```
-
 If the request is denied:
 
 ```
-receiver C -> S: FILE_RECEIVE_RESP {"status":"DENIED","sender":<sender username>}
-S -> sender C: FILE_TRANSFER_ABORT {"receiver":<username>}
+receiver C -> S: FILE_RECEIVE_RESP {"status":"DENIED","sender":<sender username>,"filename":<filename>}
+S -> sender C: FILE_TRANSFER_ABORT {"receiver":<username>,"filepath":<filepath>}
 ```
 
-## 10.3 Upload file
-
-The sender client uploads the file to the server over the separate socket.
-
-- Sender opens a new socket connection to port 1338.
-- Sender transmits the file data over the socket.
-- Server calculates the checksum of the received file and verifies it against the checksum sent before.
-- After these steps, the server responds with a status:
-
-### Happy flow
+If the receiver accepts the transfer request
 
 ```
-S -> sender C: FILE_UPLOAD_RESP {"status":"OK"}
+receiver C -> S: FILE_RECEIVE_RESP {"status":"ACCEPTED","sender":<sender username>,"filename":<filename>}
+S -> sender C: FILE_TRANSFER_START {"receiver":<username>,"filepath":<filepath>,"UUID":<UUID>}
+S -> receiver C: FILE_TRANSFER_INFO {"sender":<username>,"filename":<filename>,"UUID":<UUID>,"checksum":<checksum>}
 ```
+
+- `<sender username>`: username of the person sending the file
+- `<username>`: username of the person receiving the file
+- `<filepath>`: path of the file being accepted/denied for transfer
+- `<UUID>`: unique UUID of the transfer
+- `<checksum`: checksum from the file
 
 ### Unhappy flow
 
+The response will be an error if the `FILE_RECEIVE_RESP` is invalid, meaning there is no such transfer or
+the person sending the message is not logged in.
+
 ```
-S -> sender C: FILE_UPLOAD_RESP {"status":"ERROR","code":<error code>}
+S -> C: FILE_RECEIVE_ERROR {"status":"ERROR","code":<code>}
 ```
 
 Possible `<error code>`:
 
-| Error code | Description                    |
-|------------|--------------------------------|
-| 1000       | Checksum mismatch              |
-| 1001       | Connection error during upload |
+| Error code | Description                   |
+|------------|-------------------------------|
+| 1000       | No transfer with such details |
+| 6000       | User not logged in            |
 
-## 10.4 Download file to receiver client
+## File Integrity
 
-The receiving client connects to the server to download the file.
+The files being sent will have the following format:
 
-- Receiver opens a new socket connection to port 1338.
-- Server streams the file to the receiver.
-- Receiver calculates the checksum of the received file and verifies it against the original checksum.
-- Server responds with a status:
+| 'r' or 's' | UUID | `<the file>`
 
-### Happy flow
-
-```
-S -> receiver C: FILE_DOWNLOAD_RESP {"status":"OK"}
-```
-
-### Unhappy flow
-
-```
-S -> receiver C: FILE_DOWNLOAD_RESP {"status":"ERROR","code":<error code>}
-```
-
-Possible `<error code>`:
-
-| Error code | Description                      |
-|------------|----------------------------------|
-| 1000       | Checksum mismatch                |
-| 1001       | Connection error during download |
+The first byte is either 'r' or 's' to signify the user is a sender or receiver. It is followed by the unique UUID (36 bytes) of
+the transfer to ensure the integrity of the file transfer and the
+right user is sending/receiving the file.

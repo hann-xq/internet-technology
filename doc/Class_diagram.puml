@@ -1,0 +1,162 @@
+@startuml
+package messages {
+    package login {
+        class Enter
+        class Joined
+        class Ready
+    }
+    package broadcast {
+        class Broadcast
+        class BroadcastReq
+    }
+    package rpsGame {
+        class GamePlayReq
+        class Result
+        class StartGameReq
+    }
+    package fileTransfer {
+        class FileReceiveReq
+        class FileSendReq
+        class FileTransferStart
+    }
+    package directMessage {
+        class Direct
+    }
+    package list {
+        class List
+        class ListResp
+    }
+}
+
+package client {
+    package handlers {
+        package broadcast {
+            class BroadcastHandler
+            class BroadcastRespHandler
+        }
+        package directMessage {
+            class DirectHandler
+            class DirectRespHandler
+        }
+        package fileTransfer {
+            class FileReceiveReqHandler
+            class FileSendRespHandler
+            class FileTransferStartHandler
+        }
+        package list {
+            class ListHandler
+        }
+        package rpsGame {
+            class GamePlayRespHandler
+            class StartGameRespHandler
+            class ResultHandler
+        }
+    }
+    class Client {
+        - HashMap<String, Consumer<String>> messageConsumers
+        - String username;
+        - Socket fileTransferSocket;
+        - TransferRequest transferRequest;
+        - void createMessageConsumer()
+        + void processServerResponse(String serverResponse)
+        + void processClientRequest(String userInput)
+        + void sendMessage(String command, Object message)
+        + void logIn()
+        + String getChecksum(String filePath)
+        + void uploadFile(FileTransferStart mes)
+        + void downloadFile(FileTransferInfo mes)
+    }
+}
+
+package fileTransferUtils {
+    class ChecksumUtil {
+        + String calculateChecksum(String filePath)
+    }
+    class FileTransferUtil {
+        + static String getFileName(String filePath)
+    }
+}
+
+package server {
+    class Server {
+        - final ConcurrentHashMap<String, SocketPair> socketsMap
+        - ConcurrentHashMap<String, ServerClient> loggedInUsers
+        - HashMap<UUID, Transfer> transfers
+        - RPSGame rpsGame
+        + void startFileTransferThread()
+        + void playGame(ServerClient client, String move)
+        + void acceptTransferRequest(UUID uuid, String sender, String receiver, String filename)
+        + void handleFileTransfer(Socket clientSocket)
+        - void handleReceiver(Socket receiverSocket, InputStream is)
+        - void handleSender(Socket senderSocket, InputStream is)
+    }
+
+    class ServerClient {
+        - HashMap<String, MessageHandler> messageConsumers
+        protected String username;
+        + void startPingThread()
+        - void processClientRequest(String clientRequest)
+        - void createMessageConsumer()
+        + void sendMessage(String command, Object message)
+    }
+
+    class RPSGame {
+        - String player1;
+        - String player2;
+        - String move1;
+        - String move2
+        + void playGame(ServerClient client, String move)
+        + String getWinner()
+    }
+
+    class SocketPair {
+        - Socket sender;
+        - Socket receiver;
+    }
+
+    package handlers {
+        abstract class MessageHandler
+        package fileTransfer {
+            class FileReceiveRespHandler extends server.handlers.MessageHandler
+            class FileSendReqHandler extends server.handlers.MessageHandler
+        }
+        package rpsGame {
+            class GamePlayReqHandler extends server.handlers.MessageHandler
+            class StartGameReqHandler extends server.handlers.MessageHandler
+        }
+        class BroadcastReqHandler extends MessageHandler
+        class DirectReqHandler extends MessageHandler
+        class EnterHandler extends MessageHandler
+        class ListReqHandler extends MessageHandler
+    }
+}
+
+Server ..> messages
+Client ..> messages
+
+Client ..> ChecksumUtil
+Client ..> FileTransferUtil
+Server ..> FileTransferUtil
+
+'RPSGame
+Server ..> RPSGame
+StartGameReqHandler ..> RPSGame
+
+'ServerClient
+Server ..> ServerClient
+ServerClient ..> server.handlers
+
+'messages
+messages.rpsGame <.. GamePlayReqHandler
+
+'Server
+Server ..> SocketPair
+Server ..> server.handlers
+
+'Client
+Client ..> client.handlers
+
+server.handlers ..> messages
+client.handlers ..> messages
+
+@enduml

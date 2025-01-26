@@ -1,7 +1,7 @@
 package server;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import messages.GamePlayResp;
+import messages.rpsGame.GamePlayResp;
 
 public class RPSGame {
     private String player1;

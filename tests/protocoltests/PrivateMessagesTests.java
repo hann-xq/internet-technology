@@ -1,13 +1,13 @@
 package protocoltests;
 
-import messages.Direct;
-import messages.DirectReq;
-import messages.DirectResp;
+import messages.directMessage.Direct;
+import messages.directMessage.DirectReq;
+import messages.directMessage.DirectResp;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import messages.Enter;
+import messages.login.Enter;
 import protocoltests.protocol.utils.Utils;
 
 import java.io.*;

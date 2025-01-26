@@ -1,7 +1,7 @@
 package client.handlers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import messages.Enter;
+import messages.login.Enter;
 
 import java.io.IOException;
 import java.util.function.Consumer;
